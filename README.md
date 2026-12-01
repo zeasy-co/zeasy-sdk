@@ -53,7 +53,7 @@ Requer Node 22 ou superior.
 
 ## Usar com um assistente de código
 
-O arquivo [`docs/vitrine-para-claude.md`](docs/vitrine-para-claude.md) reúne instruções, guias, códigos de erro e tipos do SDK. Cole o conteúdo no início de uma conversa com o Claude (ou outro assistente de código) e peça a tela que quiser montar. Link direto para copiar: https://raw.githubusercontent.com/zeasy-co/zeasy-sdk/main/docs/vitrine-para-claude.md
+O arquivo [`docs/sdk-docs-llm.md`](docs/sdk-docs-llm.md) reúne instruções, guias, códigos de erro e tipos do SDK. Cole o conteúdo no início de uma conversa com o Claude (ou outro assistente de código) e peça a tela que quiser montar. Link direto para copiar: https://raw.githubusercontent.com/zeasy-co/zeasy-sdk/main/docs/sdk-docs-llm.md
 
 ## Documentação
 

@@ -23,4 +23,4 @@ jobs:
       - name: O documento para assistente de código está atualizado
         run: |
           npm run docs:llm
-          git diff --exit-code docs/vitrine-para-claude.md || { echo "Rode npm run docs e commite docs/vitrine-para-claude.md."; exit 1; }
+          git diff --exit-code docs/sdk-docs-llm.md || { echo "Rode npm run docs e commite docs/sdk-docs-llm.md."; exit 1; }
