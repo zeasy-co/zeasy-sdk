@@ -10,8 +10,10 @@ import { SESSION_COOKIE } from './session';
 export interface BffConfig {
   /** Endereço do backoffice da Zeasy. */
   baseUrl: string;
-  /** Chave de app do canal; só existe aqui, nunca no navegador. */
-  appKey: string;
+  /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine; só existe aqui, nunca no navegador. */
+  apiKey?: string;
+  /** Chave de app do canal, só para os apps da própria Zeasy. Use `apiKey`. */
+  appKey?: string;
   /** Loja única atendida por este BFF; o que o navegador mandar é substituído por ela. */
   businessSlug: string;
   /** Onde o handler está montado; o navegador chama `{basePath}/api/v1/...`. Padrão `/api/zeasy`. */
@@ -91,7 +93,7 @@ function bindBodyToStore(raw: string, slug: string): string {
 /** Handler (`Request` → `Response`) que repassa as chamadas do navegador à API com a chave de app, presas à loja configurada. */
 export function createBff(config: BffConfig): BffHandler {
   if (!config.baseUrl) throw new Error('createBff: baseUrl é obrigatório.');
-  if (!config.appKey) throw new Error('createBff: appKey é obrigatório.');
+  if (!config.apiKey && !config.appKey) throw new Error('createBff: apiKey (ou appKey) é obrigatório; appKey vazio não vale.');
   if (!SLUG.test(config.businessSlug ?? '')) throw new Error('createBff: businessSlug inválido.');
 
   const base = config.baseUrl.replace(/\/+$/, '');
@@ -113,7 +115,9 @@ export function createBff(config: BffConfig): BffHandler {
     const query = new URLSearchParams(incoming.search);
     query.set('business_slug', slug);
 
-    const headers = new Headers({ 'X-Zeasy-App-Key': config.appKey, Accept: 'application/json' });
+    const headers = new Headers({ Accept: 'application/json' });
+    if (config.apiKey) headers.set('Authorization', `PartnerKey ${config.apiKey}`);
+    else if (config.appKey) headers.set('X-Zeasy-App-Key', config.appKey);
     for (const name of FORWARDED_REQUEST_HEADERS) {
       const value = request.headers.get(name);
       if (value) headers.set(name, value);

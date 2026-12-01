@@ -1,13 +1,13 @@
 # @zeasy-co/sdk
 
-SDK Node da Zeasy para montar vitrines de ecommerce sobre a plataforma. Roda no servidor: a chave de app é segredo e nunca vai ao navegador.
+SDK Node da Zeasy para montar vitrines de ecommerce sobre a plataforma. Roda no servidor: a credencial é segredo e nunca vai ao navegador.
 
 ```ts
 import { createZeasy, isZeasyError } from '@zeasy-co/sdk';
 
 const zeasy = createZeasy({
   baseUrl: process.env.ZEASY_API_URL!,
-  appKey: process.env.ZEASY_APP_KEY!,
+  apiKey: process.env.ZEASY_API_KEY!,
   businessSlug: 'minha-loja',
 });
 
@@ -26,13 +26,13 @@ Repasse `setCookie` ao navegador. O `logout` apaga o cookie, mas o token só exp
 
 ## Vitrine com navegador
 
-A chave de app nunca vai ao navegador. Monte o BFF no servidor e use o cliente de navegador, que não tem chave nem token:
+A credencial nunca vai ao navegador. Monte o BFF no servidor e use o cliente de navegador, que não tem chave nem token:
 
 ```ts
 // app/api/zeasy/[...path]/route.ts (Next.js)
 import { createBff } from '@zeasy-co/sdk/bff';
 
-const handler = createBff({ baseUrl: process.env.ZEASY_API_URL!, appKey: process.env.ZEASY_APP_KEY!, businessSlug: 'minha-loja' });
+const handler = createBff({ baseUrl: process.env.ZEASY_API_URL!, apiKey: process.env.ZEASY_API_KEY!, businessSlug: 'minha-loja' });
 export { handler as GET, handler as POST, handler as PUT, handler as PATCH, handler as DELETE };
 ```
 

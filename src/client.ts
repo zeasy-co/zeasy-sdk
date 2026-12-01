@@ -13,8 +13,10 @@ import { createTransport } from './transport';
 export interface ZeasyConfig {
   /** Endereço do backoffice da Zeasy, sem barra final. */
   baseUrl: string;
-  /** Chave de app do canal de venda. Segredo de servidor: nunca vai ao navegador. */
-  appKey: string;
+  /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
+  apiKey?: string;
+  /** Chave de app do canal de venda, só para os apps da própria Zeasy. Use `apiKey`. */
+  appKey?: string;
   /** Slug da loja do seller. */
   businessSlug: string;
   fetch?: typeof fetch;
@@ -24,10 +26,10 @@ export interface ZeasyConfig {
 
 export function createZeasy(config: ZeasyConfig) {
   if (!config.baseUrl) throw new Error('createZeasy: baseUrl é obrigatório.');
-  if (!config.appKey) throw new Error('createZeasy: appKey é obrigatório.');
+  if (!config.apiKey && !config.appKey) throw new Error('createZeasy: apiKey (ou appKey) é obrigatório; appKey vazio não vale.');
   if (!config.businessSlug) throw new Error('createZeasy: businessSlug é obrigatório.');
 
-  const transport = createTransport({ baseUrl: config.baseUrl, appKey: config.appKey, fetch: config.fetch, timeoutMs: config.timeoutMs });
+  const transport = createTransport({ baseUrl: config.baseUrl, apiKey: config.apiKey, appKey: config.appKey, fetch: config.fetch, timeoutMs: config.timeoutMs });
   const slug = config.businessSlug;
 
   return {

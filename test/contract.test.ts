@@ -20,6 +20,15 @@ describe('context', () => {
     expect(context.brand.primary_color).toBeTruthy();
   });
 
+  it('com a credencial da API de Integração envia Authorization PartnerKey e não a chave de app', async () => {
+    const cap = fixture('context');
+    const { impl, calls } = fakeFetch([{ status: 200, body: cap.body }]);
+    await createZeasy({ baseUrl: BASE, apiKey: 'pk_credencial', businessSlug: 'zeasy-burger', fetch: impl }).context.get();
+    expect(calls[0].headers.get('Authorization')).toBe('PartnerKey pk_credencial');
+    expect(calls[0].headers.get('X-Zeasy-App-Key')).toBeNull();
+    expect(calls[0].url.href).not.toContain('pk_credencial');
+  });
+
   it('envia a chave de app e nunca no corpo ou na URL', async () => {
     const cap = fixture('context');
     const { zeasy, calls } = make([{ status: 200, body: cap.body }]);
@@ -134,6 +143,7 @@ describe('transporte', () => {
   it('recusa configuração incompleta', () => {
     expect(() => createZeasy({ baseUrl: '', appKey: 'k', businessSlug: 's' })).toThrow('baseUrl');
     expect(() => createZeasy({ baseUrl: BASE, appKey: '', businessSlug: 's' })).toThrow('appKey');
+    expect(() => createZeasy({ baseUrl: BASE, businessSlug: 's' })).toThrow('apiKey');
     expect(() => createZeasy({ baseUrl: BASE, appKey: 'k', businessSlug: '' })).toThrow('businessSlug');
   });
 });

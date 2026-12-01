@@ -6,12 +6,12 @@ sidebar_position: 10
 
 # BFF e navegador
 
-O navegador do comprador **não pode** falar direto com a Zeasy: a chave de app apareceria no código da página. A solução é um BFF no seu servidor, que guarda a chave e a sessão.
+O navegador do comprador **não pode** falar direto com a Zeasy: a credencial apareceria no código da página. A solução é um BFF no seu servidor, que guarda a credencial e a sessão.
 
 ## O que o BFF faz
 
 - repassa **só** as rotas que o SDK usa; qualquer outra responde `ROUTE_NOT_FOUND`;
-- injeta a chave de app e descarta qualquer chave ou token que o navegador enviar;
+- injeta a credencial e descarta qualquer chave ou token que o navegador enviar;
 - prende todas as chamadas à loja configurada (o `business_slug` do navegador é trocado);
 - repassa o `Idempotency-Key` e o IP do comprador;
 - grava a sessão num cookie `HttpOnly`, sem `Domain`, que o JavaScript do navegador não lê;
@@ -27,7 +27,7 @@ import { createBff } from '@zeasy-co/sdk/bff';
 
 const handler = createBff({
   baseUrl: process.env.ZEASY_API_URL!,
-  appKey: process.env.ZEASY_APP_KEY!,
+  apiKey: process.env.ZEASY_API_KEY!,
   businessSlug: process.env.ZEASY_BUSINESS_SLUG!,
 });
 
@@ -82,7 +82,7 @@ O repositório do SDK traz um exemplo completo em `examples/next-storefront`.
 
 ## Checklist de segurança
 
-- A chave de app só existe em variável de ambiente do servidor.
+- A credencial só existe em variável de ambiente do servidor.
 - O código do navegador importa `@zeasy-co/sdk/browser`, nunca `@zeasy-co/sdk`.
 - Não registre corpos de requisição do pagamento.
 - Sirva a vitrine em HTTPS, para o cookie de sessão trafegar protegido.

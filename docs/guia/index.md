@@ -18,7 +18,7 @@ Navegador do comprador
    │  createZeasyBrowser  (sem chave, sem token)
    ▼
 Seu servidor
-   ├─ createBff      → repassa só as rotas permitidas, com a chave de app
+   ├─ createBff      → repassa só as rotas permitidas, com a credencial
    └─ createZeasy    → catálogo e páginas renderizadas no servidor
    ▼
 API da Zeasy
