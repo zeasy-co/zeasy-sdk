@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
 ### Adicionado
 - Módulo `@zeasy-co/sdk/selection`: lógica de escolha de produto em funções puras, sem rede nem framework. Cobre variações (eixos `single`, `multiple` e `quantity`), adicionais, partes de combo, regras de quantidade da `sales_policy` (mínimo, máximo, incremento, caixa fechada), faixas de preço, lista de pendências (`selectionProblems`), montagem das linhas (`toLines`) e descrição de linhas da sacola e do pedido.
 - Guia "Variações e opções".
@@ -58,6 +60,8 @@ Tabela completa de migração (nome antigo → novo):
 
 ### Alterado
 - Guias de pagamento e entrega dizem quais valores de `payment_type` existem e que o tipo do pedido vem antes das opções de entrega.
+
+## [0.1.0] - 2026-11-30
 
 ### Adicionado
 - Cliente `createZeasy` com transporte por `fetch`, chave de app no cabeçalho `X-Zeasy-App-Key` e timeout configurável.
