@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 ### Adicionado
 - Cliente `createZeasy` com transporte por `fetch`, chave de app no cabeçalho `X-Zeasy-App-Key` e timeout configurável.
 - `ZeasyError` tipado sobre o envelope de erro da API (`code`, `status`, `fieldPath`, `context`, `requestId`) e `NETWORK_ERROR` para falha de rede.
