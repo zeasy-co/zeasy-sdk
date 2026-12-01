@@ -20,3 +20,7 @@ jobs:
       - run: npm run build
       - run: npm run docs:erros
       - run: npm run docs:check
+      - name: O documento para assistente de código está atualizado
+        run: |
+          npm run docs:llm
+          git diff --exit-code docs/sdk-docs-llm.md || { echo "Rode npm run docs e commite docs/sdk-docs-llm.md."; exit 1; }

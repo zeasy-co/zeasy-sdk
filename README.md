@@ -51,6 +51,10 @@ Erros da API chegam como `ZeasyError` com `code`, `status`, `fieldPath`, `contex
 
 Requer Node 22 ou superior.
 
+## Usar com um assistente de código
+
+O arquivo [`docs/sdk-docs-llm.md`](docs/sdk-docs-llm.md) reúne instruções, guias, códigos de erro e tipos do SDK. Cole o conteúdo no início de uma conversa com o Claude (ou outro assistente de código) e peça a tela que quiser montar. Link direto para copiar: https://raw.githubusercontent.com/zeasy-co/zeasy-sdk/main/docs/sdk-docs-llm.md
+
 ## Documentação
 
 Os guias ficam em `docs/guia` e são a fonte da documentação publicada no `docs-app`. `npm run docs` regenera a página de erros e a referência, compila todo trecho `ts` dos guias contra o SDK (a documentação quebra junto com a API) e sincroniza com o `docs-app`. Não edite a cópia no `docs-app`.

@@ -5,7 +5,12 @@
 ### Adicionado
 - `apiKey` em `createZeasy` e `createBff`: credencial da API de Integração (`pk_...`) enviada como `Authorization: PartnerKey`. `appKey` segue valendo só para os apps da Zeasy.
 - Códigos de erro `PARTNER_KEY_INVALID`, `PARTNER_SCOPE_DENIED` e `PARTNER_BUSINESS_MISMATCH` no guia de erros.
-- `npm run docs:llm`: gera `docs/vitrine-para-claude.md`, documento único com instruções, guias, erros e tipos, para a agência colar num assistente de código.
+- `npm run docs:llm`: gera e versiona `docs/sdk-docs-llm.md`, documento único com instruções, guias, erros e tipos, para a agência colar num assistente de código.
+
+### Alterado
+- Guias de pagamento e entrega dizem quais valores de `payment_type` existem e que o tipo do pedido vem antes das opções de entrega.
+
+### Adicionado
 - Cliente `createZeasy` com transporte por `fetch`, chave de app no cabeçalho `X-Zeasy-App-Key` e timeout configurável.
 - `ZeasyError` tipado sobre o envelope de erro da API (`code`, `status`, `fieldPath`, `context`, `requestId`) e `NETWORK_ERROR` para falha de rede.
 - Módulo `context`: marca, dados da loja e estado do canal.

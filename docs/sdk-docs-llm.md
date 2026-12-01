@@ -1,0 +1,1987 @@
+# Construir uma vitrine com o @zeasy-co/sdk (v0.1.0)
+
+Este documento é o contexto completo para você, assistente de código, ajudar uma agência a construir o layout de ecommerce de uma loja sobre a plataforma Zeasy.
+
+## Como trabalhar
+
+- Responda em português. Escreva código TypeScript.
+- Use somente o que está neste documento. Se uma função, rota ou campo não aparece aqui, ele não existe: não invente. Diga que não existe e pergunte.
+- O SDK não calcula preço, frete, desconto, estoque nem status. Mostre o que a API devolve e nunca recalcule no front.
+- A chave de app (`appKey`) é um segredo de servidor. Ela nunca vai para o navegador, para o HTML, para variável pública (`NEXT_PUBLIC_*`) nem para o repositório. O navegador usa o BFF e o cliente de navegador descritos adiante.
+- O pedido aberto do comprador é a sacola. Toda alteração de linha exige cotar antes (`preview`) e gravar com a cotação.
+- Toda cobrança (Pix e cartão) exige `idempotencyKey`. Gere uma por tentativa de pagamento e reuse a mesma ao repetir a mesma tentativa.
+- Decida erros por `error.code`, nunca pelo texto de `message`. A tabela de códigos está no fim.
+- Número de cartão e CVV passam pelo seu servidor só em trânsito, sem log e sem gravação.
+
+## O que a agência precisa receber da Zeasy
+
+| Informação | Variável sugerida |
+|---|---|
+| URL da API | `ZEASY_API_URL` |
+| Chave de app da loja | `ZEASY_APP_KEY` |
+| Slug da loja | `ZEASY_BUSINESS_SLUG` |
+
+## Instalação
+
+```bash
+npm install @zeasy-co/sdk
+```
+
+Requer Node 22 ou superior. O pacote tem três entradas: `@zeasy-co/sdk` (servidor), `@zeasy-co/sdk/bff` (rota que repassa as chamadas do navegador) e `@zeasy-co/sdk/browser` (cliente do navegador).
+
+## Fluxo geral
+
+catálogo → login → sacola → entrega → cupom → pagamento → acompanhamento. Cada seção abaixo traz o código desse passo. Nos trechos, `zeasy` é o cliente de servidor e `me` é o cliente preso à sessão do comprador (`zeasy.withSession(token)`).
+
+---
+
+# Guia de início
+
+Você precisa de Node 22 ou superior e de três informações da Zeasy:
+
+| Informação | Para que serve |
+|---|---|
+| URL da API | endereço do backoffice da Zeasy |
+| Chave de app | identifica o canal de venda da loja; segredo de servidor |
+| Slug da loja | identifica o lojista, por exemplo `minha-loja` |
+
+> **Atenção:** A credencial da API de Integração dá acesso à vitrine da loja: o lojista a gera no painel (Sistema, API) e marca os escopos `catalog:read`, `customers:write`, `orders:create` e `payments:write`. Ela aparece uma única vez, na criação. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
+
+## Instalar
+
+```bash
+npm install @zeasy-co/sdk
+```
+
+## Primeira chamada
+
+```ts
+import { createZeasy } from '@zeasy-co/sdk';
+
+const zeasy = createZeasy({
+  baseUrl: process.env.ZEASY_API_URL!,
+  apiKey: process.env.ZEASY_API_KEY!,
+  businessSlug: process.env.ZEASY_BUSINESS_SLUG!,
+});
+
+const context = await zeasy.context.get();
+console.log(context.business.name, context.brand.primary_color);
+
+const produtos = await zeasy.catalog.listAll();
+console.log(`${produtos.length} produtos`);
+```
+
+`context.get()` devolve o nome e os dados da loja, a marca (logo, cores, fonte, redes sociais) e o estado do canal. Use a marca para montar o seu layout com as cores do lojista.
+
+## Se algo falhar
+
+Toda falha da API chega como `ZeasyError`, com `code`, `status` e `requestId`:
+
+```ts
+import { createZeasy, isZeasyError } from '@zeasy-co/sdk';
+
+try {
+  await zeasy.context.get();
+} catch (error) {
+  if (isZeasyError(error) && error.code === 'APP_IDENTITY_REQUIRED') {
+    console.error('A credencial está errada, revogada ou sem escopo.');
+  } else {
+    throw error;
+  }
+}
+```
+
+A lista dos códigos está em Erros (seção correspondente).
+
+## Próximo passo
+
+Catálogo (seção correspondente): listar produtos e cotar o preço de uma configuração.
+
+---
+
+# Catálogo
+
+O catálogo é público: não exige comprador logado. O que aparece é o que o lojista publicou no canal, com **preço, política de venda e disponibilidade já resolvidos** para o canal. Nunca recalcule preço no front.
+
+## Listar
+
+```ts
+const pagina = await zeasy.catalog.list({ search: 'burger', page: 1, pageSize: 50 });
+console.log(pagina.count, pagina.results.length);
+
+const todos = await zeasy.catalog.listAll();
+const destaques = await zeasy.catalog.listAll({ isHighlight: true });
+
+for await (const produto of zeasy.catalog.iterate()) {
+  console.log(produto.name);
+}
+
+const maisVendidos = await zeasy.catalog.bestSellers({ limit: 5 });
+console.log(maisVendidos.map((p) => p.is_best_seller));
+```
+
+- `list` devolve uma página (`pageSize` até 100).
+- `listAll` e `iterate` percorrem todas as páginas. Em catálogo grande, prefira `iterate` ou páginas para não carregar tudo na memória.
+- `bestSellers` traz primeiro os produtos destacados pelo lojista e depois os mais vendidos; a lista pode ter mais itens que `limit` quando há muitos destaques.
+
+## Um produto
+
+```ts
+const item = await zeasy.catalog.get(product.id);
+
+console.log(item.name, item.price, item.compare_at_price, item.available);
+for (const sku of item.skus) {
+  console.log(sku.id, sku.variant_values, sku.price, sku.available_quantity);
+}
+```
+
+Campos que a vitrine usa:
+
+| Campo | O que é |
+|---|---|
+| `skus` | combinações vendáveis (tamanho, cor...). O pedido sempre referencia um `sku_id` |
+| `axes` | as opções de variação (por exemplo, "Tamanho") e seus valores |
+| `customization_groups` | adicionais e observações; cada grupo traz `min_choices`, `max_choices` e `is_required` |
+| `skus[].bundle.slots` | escolhas de um combo, com `min_choices` e `max_choices` |
+| `price`, `compare_at_price` | preço atual e preço "de"; `is_from_price` indica "a partir de" |
+| `available`, `skus[].available_quantity` | `available` diz se pode comprar; `available_quantity` traz o saldo quando a API o informa |
+| `sales_policy` | mínimo, múltiplos e caixa de venda, quando o lojista define |
+
+## Cotar uma configuração
+
+Antes de colocar na sacola, cote. A cotação calcula o total com adicionais, combo e regra de quantidade, **sem gravar nada**:
+
+```ts
+import type { LineInput } from '@zeasy-co/sdk';
+
+const linha: LineInput = {
+  sku_id: product.skus[0].id,
+  quantity: 2,
+  customizations: [{ choice_id: 'id-da-opcao', units: 1 }],
+  components: [],
+  observation: 'Sem cebola',
+};
+
+const cotacao = await zeasy.catalog.quote(product.id, [linha], {
+  catalogVersion: product.catalog_configuration_version,
+});
+console.log(cotacao.batch_total, cotacao.lines[0].unit_price);
+```
+
+Se faltar uma escolha obrigatória, a API responde com `CUSTOMIZATION_MIN_NOT_MET` (adicionais) ou `BUNDLE_SLOT_MIN_NOT_MET` (combo), e o `fieldPath` aponta a linha e o campo. Mostre a mensagem e peça a escolha.
+
+## Próximo passo
+
+Login e cadastro (seção correspondente): o pedido exige um comprador identificado.
+
+---
+
+# Login e cadastro
+
+Não existe compra anônima: o pedido pertence a um comprador. A entrada é por **código de uso único** enviado ao contato (e-mail ou telefone, conforme a loja), sem senha.
+
+## Como a loja identifica o comprador
+
+```ts
+const config = await zeasy.auth.config();
+console.log(config.login_identity_kind, config.signup_allowed);
+```
+
+`login_identity_kind` diz se o contato é `email` ou `phone`; `signup_allowed` diz se a loja aceita cadastro novo. Monte o formulário a partir disso.
+
+## Entrar
+
+```ts
+await zeasy.auth.sendLoginCode({ email });
+const { customer, session, setCookie } = await zeasy.auth.verifyLoginCode({ email }, code);
+console.log(customer.name, setCookie.length);
+```
+
+## Cadastrar
+
+```ts
+await zeasy.auth.sendSignupCode({ email }, 'Maria Souza');
+const entrada = await zeasy.auth.verifySignupCode({ email }, code, 'Maria Souza');
+console.log(entrada.customer.id);
+```
+
+Se o contato não existe, o login responde `CUSTOMER_NOT_FOUND`: ofereça o cadastro. `codeStatus` informa se o último código foi entregue.
+
+## A sessão
+
+`verify*` devolve três coisas:
+
+| Retorno | Para que serve |
+|---|---|
+| `customer` | perfil do comprador |
+| `session` | token da sessão (7 dias) |
+| `setCookie` | cabeçalhos `Set-Cookie` da API |
+
+Com a sessão você cria o cliente do comprador. O SDK não guarda estado: cada cliente nasce preso a um token.
+
+```ts
+const eu = zeasy.withSession(sessionToken);
+const perfil = await eu.customer.me();
+console.log(perfil.email, perfil.addresses.length);
+```
+
+> **Dica:** Usando o BFF (seção correspondente), você não lida com token nem com cookie: o BFF guarda a sessão num cookie `HttpOnly` e o navegador usa `createZeasyBrowser`. Esta página descreve o caminho de servidor, para quem gerencia a sessão por conta própria.
+
+### Guardar a sessão no seu servidor
+
+Grave o token num cookie `HttpOnly` seu e leia-o de volta com `sessionFromCookie`:
+
+```ts
+import { sessionFromCookie } from '@zeasy-co/sdk';
+
+async function pedidoAtual(request: Request) {
+  const token = sessionFromCookie(request.headers.get('cookie'));
+  if (!token) return null;
+  const { order } = await zeasy.withSession(token).orders.getOrCreate();
+  return order;
+}
+```
+
+Se repassar o `Set-Cookie` da API ao navegador, troque o `Path` e remova o `Domain`: a API grava o cookie com o caminho da loja. O BFF faz isso por você.
+
+## Dados do comprador
+
+```ts
+await me.customer.update({ name: 'Maria Souza' });
+
+const endereco = await me.customer.addresses.create({
+  postal_code: '01419001',
+  street: 'Rua das Camélias',
+  number: '420',
+  neighborhood: 'Jardins',
+  city: 'São Paulo',
+  state: 'SP',
+  is_default: true,
+});
+console.log(endereco.id);
+
+const lista = await me.customer.addresses.list();
+console.log(lista.results.length);
+await me.customer.addresses.setDefault(addressId);
+```
+
+A API não deixa remover o único endereço cadastrado (`VALIDATION_ERROR`).
+
+## Sair
+
+```ts
+const saida = await me.auth.logout();
+console.log(saida.setCookie);
+```
+
+> **Atenção:** O logout apaga o cookie, mas **não invalida o token** na API: ele continua válido até expirar. Por isso o token nunca deve chegar ao JavaScript do navegador, que é o que o BFF garante.
+
+## Próximo passo
+
+Sacola (seção correspondente).
+
+---
+
+# Sacola
+
+A sacola **é** o pedido aberto do comprador. Existe no máximo um por comprador e loja, compartilhado com os outros canais da Zeasy: se o comprador começou pelo WhatsApp e continua na sua vitrine, os itens estão lá.
+
+## Obter o pedido aberto
+
+```ts
+const { order, warnings } = await me.orders.getOrCreate();
+console.log(order.order_id, order.lines.length, order.amount_value, warnings);
+```
+
+`getOrCreate` devolve o pedido aberto ou cria um. Se o comprador chegou com itens na sacola local, envie-os na mesma chamada:
+
+```ts
+const lote = { lines: [{ sku_id: product.skus[0].id, quantity: 1, customizations: [], components: [] }] };
+const { order } = await me.orders.getOrCreate({ batches: [lote], idempotencyKey: 'sacola-inicial-maria' });
+console.log(order.lines.length);
+```
+
+Com `batches`, a chamada leva `Idempotency-Key`. Repetir com a mesma chave **não duplica** os itens, então é seguro reenviar depois de uma falha de rede. Sem `idempotencyKey`, o SDK gera uma nova a cada chamada.
+
+## Adicionar itens: cotar, depois gravar
+
+Gravar sempre parte de uma cotação. A cotação carrega as versões de catálogo e de preço que você viu; se algo mudar até a gravação, a API recusa em vez de cobrar um valor diferente.
+
+```ts
+const cotacao = await me.orders.lines.preview(orderId, batch);
+console.log(cotacao.batch_total);
+
+const resultado = await me.orders.lines.add(orderId, batch, cotacao);
+console.log(resultado.order_line_ids, resultado.data.subtotal, resultado.warnings);
+```
+
+Se o preço mudou, a gravação falha com `PRICE_CHANGED`. Cote de novo, mostre o valor novo e peça confirmação:
+
+```ts
+import { isZeasyError } from '@zeasy-co/sdk';
+
+try {
+  await me.orders.lines.add(orderId, batch, quote);
+} catch (error) {
+  if (isZeasyError(error) && error.code === 'PRICE_CHANGED') {
+    const nova = await me.orders.lines.preview(orderId, batch);
+    console.log('Novo total', nova.batch_total);
+  } else {
+    throw error;
+  }
+}
+```
+
+## Alterar e remover
+
+```ts
+const draft = { quantity: 3, customizations: [], components: [] };
+
+const edicao = await me.orders.lines.previewEdit(orderId, lineId, draft);
+await me.orders.lines.update(lineId, draft, edicao);
+
+await me.orders.lines.remove(orderId, lineId);
+await me.orders.lines.removeMany(orderId, [lineId]);
+await me.orders.lines.clear(orderId);
+```
+
+`update` usa a versão da linha vinda de `previewEdit`; se outra aba alterou a linha, a API responde `CONCURRENT_MODIFICATION`: recarregue o pedido e refaça.
+
+Toda gravação aceita `{ idempotencyKey }`. Sem ela, o SDK gera uma por chamada.
+
+## Avisos
+
+`warnings` traz efeitos colaterais, como um cupom removido porque a sacola mudou. Mostre-os ao comprador.
+
+## Ler e cancelar
+
+```ts
+const atual = await me.orders.get(orderId);
+console.log(atual.lines.map((l) => `${l.quantity}x ${l.product_name}`));
+
+await me.orders.cancel(orderId);
+```
+
+## Próximo passo
+
+Entrega (seção correspondente).
+
+---
+
+# Entrega
+
+O frete é **sempre calculado pela Zeasy**. O SDK só pede as opções e aplica a que o comprador escolher: qualquer valor de frete enviado pela vitrine é ignorado.
+
+## Entrega ou retirada
+
+```ts
+await me.orders.update(orderId, { order_type: 'delivery' });
+await me.orders.update(orderId, { order_type: 'pickup' });
+```
+
+Na retirada, os pontos estão em `order.business.pickup_locations`. A entrega só se aplica a pedido do tipo `delivery`. Defina o tipo do pedido (`delivery` ou `pickup`) antes de pedir as opções de entrega.
+
+## Endereço do pedido
+
+```ts
+const { address, auto_selected } = await me.delivery.addAddress(orderId, {
+  address_type: 'home',
+  postal_code: '01419001',
+  street: 'Rua das Camélias',
+  number: '420',
+  neighborhood: 'Jardins',
+  city: 'São Paulo',
+  state: 'SP',
+});
+console.log(address.id, auto_selected);
+```
+
+`auto_selected` diz se o endereço já virou o endereço de entrega do pedido. Para usar um endereço que o comprador já tinha, escolha-o:
+
+```ts
+await me.orders.update(orderId, { delivery_address_id: addressId });
+```
+
+## Opções e aplicação
+
+```ts
+const { options, distance_km } = await me.delivery.options(orderId);
+console.log(distance_km);
+
+for (const opcao of options) {
+  console.log(opcao.type_display, opcao.fee, opcao.estimated_time);
+}
+
+const pedido = await me.delivery.apply(orderId, { id: options[0].id, rule_id: options[0].rule_id });
+console.log(pedido.delivery_fee, pedido.amount_value);
+
+await me.delivery.discard(orderId);
+```
+
+- Sem endereço no pedido, `options` responde `DELIVERY_OPTIONS_UNAVAILABLE`: peça o endereço antes.
+- `free_shipping_min_amount` indica a partir de quanto o frete é grátis, quando a loja oferece.
+- Depois de qualquer alteração na sacola, confira `delivery_fee` e `amount_value` no pedido devolvido em vez de assumir o valor anterior.
+
+## Próximo passo
+
+Cupom (seção correspondente).
+
+---
+
+# Cupom
+
+## Cupons do comprador
+
+```ts
+const { coupons, points_balance } = await me.coupons.list(orderId);
+
+for (const cupom of coupons) {
+  console.log(cupom.code, cupom.discount_display, cupom.eligible, cupom.blocked_reason);
+}
+console.log(points_balance);
+```
+
+Cada cupom informa se vale para este pedido (`eligible`) e, quando não vale, o motivo em `blocked_reason` e quanto falta em `missing_amount`. Cupons que custam pontos de fidelidade trazem `required_points`.
+
+## Aplicar e remover
+
+```ts
+const comCupom = await me.coupons.apply(orderId, 'ZEASY10');
+console.log(comCupom.discount, comCupom.amount_value);
+
+const semCupom = await me.coupons.remove(orderId);
+console.log(semCupom.discount);
+```
+
+Um código que não existe ou não vale para o pedido responde `COUPON_INVALID`. Mostre a mensagem junto ao campo.
+
+## Próximo passo
+
+Pagamento (seção correspondente).
+
+---
+
+# Pagamento
+
+O pagamento tem dois caminhos, conforme o que o lojista aceita:
+
+| Caminho | Quando | Como |
+|---|---|---|
+| **Na entrega** (dinheiro, maquininha) | forma marcada `on_delivery` | `checkout.confirm` |
+| **Online** (Pix, cartão) | forma marcada `in_checkout` | `payment.pix` ou `payment.card` |
+
+## Formas de pagamento
+
+```ts
+const pedido = await me.orders.get(orderId);
+
+for (const forma of pedido.payment_methods) {
+  console.log(forma.id, forma.payment_type, forma.on_delivery, forma.in_checkout, forma.max_installments);
+}
+```
+
+`payment_type` é `'PIX'`, `'CREDIT_CARD'`, `'DEBIT_CARD'`, `'BANK_SLIP'` ou `'CASH'`. Para cobrar com Pix, escolha a forma com `payment_type === 'PIX'`; para cartão, `'CREDIT_CARD'` ou `'DEBIT_CARD'`.
+
+Escolha a forma no pedido:
+
+```ts
+await me.orders.update(orderId, { payment: paymentMethodId, pay_on_delivery: true, notes: 'Troco para R$ 100' });
+```
+
+## Dados que faltam do comprador
+
+A exigência varia por operação: confirmar o pedido pede telefone e e-mail; pagar online pede também CPF ou CNPJ. Pergunte à API o que falta e peça **só isso**:
+
+```ts
+const { missing_fields } = await me.checkout.requirements(orderId, 'start_online_payment');
+
+if (missing_fields.length > 0) {
+  await me.checkout.fillCustomerFields(orderId, { phone: '11999998888', document: '12345678909' });
+}
+```
+
+As operações são `confirm_order`, `confirm_pay_on_delivery` e `start_online_payment`. Se você pular essa checagem, a cobrança falha com `CUSTOMER_FIELDS_REQUIRED` e traz os campos em `error.context.missing_fields`.
+
+## Confirmar sem pagamento online
+
+```ts
+const enviado = await me.checkout.confirm(orderId);
+console.log(enviado.is_enabled, enviado.fulfillment_status);
+```
+
+`is_enabled` passa a verdadeiro: o pedido saiu do carrinho e foi enviado ao lojista.
+
+## Pix
+
+```ts
+const cobranca = await me.payment.pix(orderId, { idempotencyKey: tentativaId });
+console.log(cobranca.qr_code_data, cobranca.expires_at);
+```
+
+Mostre o QR Code (`qr_code_image_url`) ou o código copia e cola (`qr_code_data`) e acompanhe o pagamento:
+
+```ts
+const situacao = await me.payment.status(orderId);
+console.log(situacao.payment_status, situacao.transaction?.status);
+```
+
+Repita `status` a cada poucos segundos até `payment_status` ser `paid` (ou a transação falhar ou expirar).
+
+## Cartão
+
+```ts
+const resultado = await me.payment.card(
+  orderId,
+  {
+    installments: 1,
+    card: { holder_name: 'MARIA SOUZA', number: '4111111111111111', expiration: '12/2030', cvv: '123', brand: 'visa' },
+  },
+  { idempotencyKey: tentativaId },
+);
+console.log(resultado.status);
+
+await me.payment.card(orderId, { installments: 1, card_id: cartaoSalvoId }, { idempotencyKey: outraTentativaId });
+```
+
+> **Atenção:** Número e CVV do cartão passam pelo seu servidor. Não registre o corpo da requisição em log, não grave o cartão e não envie o cartão a serviço de monitoramento.
+
+## A `idempotencyKey` é obrigatória
+
+Em cobrança, o SDK **não** gera a chave por você. Uma chave nova a cada chamada cobraria duas vezes se o comprador repetisse depois de uma falha de rede. A regra:
+
+- gere **uma chave por tentativa de pagamento do pedido** (por exemplo, ao abrir a tela de pagamento) e guarde-a;
+- ao repetir a mesma tentativa, reenvie a **mesma** chave;
+- só gere uma chave nova quando o comprador de fato começar outra tentativa (outra forma de pagamento, por exemplo).
+
+```ts
+const tentativa = crypto.randomUUID();
+await me.payment.pix(orderId, { idempotencyKey: tentativa });
+```
+
+## Próximo passo
+
+Acompanhamento (seção correspondente).
+
+---
+
+# Acompanhamento
+
+Depois do envio, o pedido segue pelo painel do lojista e o status chega pela API.
+
+## Status do pedido
+
+```ts
+const pedido = await me.orders.get(orderId);
+console.log(pedido.fulfillment_status, pedido.payment_status);
+```
+
+| `fulfillment_status` | Significa |
+|---|---|
+| `awaiting_acceptance` | enviado, aguardando o lojista aceitar |
+| `accepted` | aceito |
+| `preparing` | em preparo |
+| `in_transit` | a caminho |
+| `delivered` | entregue |
+| `cancelled` | cancelado |
+
+`payment_status` é `pending`, `paid`, `failed` ou `refunded`.
+
+Para acompanhar sem baixar o pedido inteiro, use `payment.status`, que devolve os dois status e se o pedido ainda pode ser alterado (`is_editable`).
+
+## Cancelar
+
+```ts
+const cancelado = await me.orders.cancel(orderId);
+console.log(cancelado.message);
+```
+
+O cancelamento depende do estado do pedido; se não for possível, a API responde com um erro explicando o motivo.
+
+## Histórico do comprador
+
+```ts
+const perfil = await me.customer.me();
+for (const recente of perfil.recent_orders) {
+  console.log(recente.order_id, recente.fulfillment_status, recente.total);
+}
+```
+
+## Avaliação
+
+```ts
+await me.feedback.rate(orderId, 'great', { reasons: ['fast_and_practical', 'easy_to_buy'] });
+await me.feedback.rate(orderId, 'poor', { comment: 'Chegou frio.' });
+await me.feedback.rate(orderId, 'ok');
+```
+
+- `great` exige `reasons`; `comment` só vale para `poor`.
+- Motivos aceitos: `fast_and_practical`, `solved_my_doubts`, `attentive_service`, `easy_to_buy` e `personalized_offers`.
+- Avaliar o mesmo pedido de novo não duplica: a API informa que já foi registrada.
+
+## Relato de problema
+
+```ts
+await me.feedback.reportProblem({ category: 'delivery', message: 'O entregador não encontrou o endereço.', screen: 'pedido' });
+```
+
+Categorias: `order`, `payment`, `catalog`, `delivery` e `other`. A mensagem tem de 10 a 2000 caracteres.
+
+---
+
+# BFF e navegador
+
+O navegador do comprador **não pode** falar direto com a Zeasy: a credencial apareceria no código da página. A solução é um BFF no seu servidor, que guarda a credencial e a sessão.
+
+## O que o BFF faz
+
+- repassa **só** as rotas que o SDK usa; qualquer outra responde `ROUTE_NOT_FOUND`;
+- injeta a credencial e descarta qualquer chave ou token que o navegador enviar;
+- prende todas as chamadas à loja configurada (o `business_slug` do navegador é trocado);
+- repassa o `Idempotency-Key` e o IP do comprador;
+- grava a sessão num cookie `HttpOnly`, sem `Domain`, que o JavaScript do navegador não lê;
+- limita o tamanho do corpo e responde 502 quando a Zeasy não responde.
+
+## Montar o BFF
+
+Em Next.js (App Router), crie `app/api/zeasy/[...path]/route.ts`:
+
+```ts
+// @module
+import { createBff } from '@zeasy-co/sdk/bff';
+
+const handler = createBff({
+  baseUrl: process.env.ZEASY_API_URL!,
+  apiKey: process.env.ZEASY_API_KEY!,
+  businessSlug: process.env.ZEASY_BUSINESS_SLUG!,
+});
+
+export { handler as GET, handler as POST, handler as PUT, handler as PATCH, handler as DELETE };
+```
+
+O handler recebe um `Request` e devolve um `Response`; funciona em qualquer framework Node que use essa interface.
+
+| Opção | Padrão | Para que serve |
+|---|---|---|
+| `basePath` | `/api/zeasy` | onde o handler está montado |
+| `cookiePath` | `/` | `Path` do cookie de sessão |
+| `trustedProxyHops` | `1` | quantos proxies confiáveis existem à frente do BFF, para achar o IP do comprador |
+| `maxBodyBytes` | 256 KiB | limite do corpo |
+| `timeoutMs` | 20 s | tempo máximo por chamada à Zeasy |
+
+> **Atenção:** Configure `trustedProxyHops` conforme a sua hospedagem. Com o valor errado, os compradores passam a compartilhar o mesmo limite de chamadas por IP na API. Em produção, o BFF avisa no log quando não consegue ler o IP.
+
+## Usar no navegador
+
+```ts
+import { createZeasyBrowser, isZeasyError } from '@zeasy-co/sdk/browser';
+
+const zeasy = createZeasyBrowser({ basePath: '/api/zeasy' });
+
+async function entrar(email: string, code: string) {
+  try {
+    const { customer } = await zeasy.auth.verifyLoginCode({ email }, code);
+    return customer;
+  } catch (error) {
+    if (isZeasyError(error) && error.code === 'OTP_INVALID') return null;
+    throw error;
+  }
+}
+
+async function adicionar(skuId: string) {
+  const lote = { lines: [{ sku_id: skuId, quantity: 1, customizations: [], components: [] }] };
+  const { order } = await zeasy.orders.getOrCreate({ batches: [lote] });
+  return order;
+}
+```
+
+O cliente de navegador tem os mesmos módulos do cliente de servidor (`catalog`, `auth`, `customer`, `orders`, `delivery`, `coupons`, `checkout`, `payment`, `feedback`), mas **sem `withSession`**: a sessão é o cookie, que o navegador envia sozinho. `verifyLoginCode` e `verifySignupCode` devolvem só o `customer`.
+
+## Misturar servidor e navegador
+
+Páginas de catálogo se beneficiam de renderização no servidor (SEO, velocidade): use `createZeasy` nos componentes de servidor. Ações do comprador (login, sacola, pagamento) rodam no navegador com `createZeasyBrowser`.
+
+O repositório do SDK traz um exemplo completo em `examples/next-storefront`.
+
+## Checklist de segurança
+
+- A credencial só existe em variável de ambiente do servidor.
+- O código do navegador importa `@zeasy-co/sdk/browser`, nunca `@zeasy-co/sdk`.
+- Não registre corpos de requisição do pagamento.
+- Sirva a vitrine em HTTPS, para o cookie de sessão trafegar protegido.
+- O logout apaga o cookie, mas não invalida o token na API. O token nunca chega ao JavaScript do navegador, e esse é o ponto da arquitetura.
+
+---
+
+# Erros
+
+Toda falha chega como `ZeasyError`. Decida pelo `code`, nunca pelo texto da `message`:
+
+```ts
+import { isZeasyError } from '@zeasy-co/sdk';
+
+try {
+  await me.orders.lines.add(orderId, batch, quote);
+} catch (error) {
+  if (!isZeasyError(error)) throw error;
+  console.error(error.code, error.status, error.fieldPath, error.context, error.requestId);
+}
+```
+
+| Campo | O que é |
+|---|---|
+| `code` | identifica a falha; é o que o seu código deve tratar |
+| `message` | texto em português, próprio para mostrar ao comprador |
+| `status` | status HTTP; `0` quando não houve resposta (`NETWORK_ERROR`) |
+| `fieldPath` | campo da requisição que causou a falha, quando há um (por exemplo `document`) |
+| `context` | detalhes da falha (campos que faltam, opção que não vale mais) |
+| `requestId` | identificador da chamada; informe-o ao suporte da Zeasy |
+
+A API pode devolver códigos que não estão na lista. Trate o desconhecido como erro genérico: mostre `message` e registre o `requestId`.
+
+## Códigos
+
+Os mesmos códigos estão no objeto `errorCodes` do SDK, para você usar no código.
+
+| Código | O que aconteceu | O que fazer |
+|---|---|---|
+| `APP_IDENTITY_REQUIRED` | A API não recebeu uma credencial. | Confira `ZEASY_API_KEY`. É erro de configuração, não de comprador. |
+| `PARTNER_KEY_INVALID` | A credencial da API de Integração não existe ou foi revogada. | Gere outra no painel (Sistema, API) e atualize `ZEASY_API_KEY`. É erro de configuração. |
+| `PARTNER_SCOPE_DENIED` | A credencial não tem o escopo que esta chamada exige. | No painel, gere uma credencial com `catalog:read`, `customers:write`, `orders:create` e `payments:write`. |
+| `PARTNER_BUSINESS_MISMATCH` | A credencial pertence a outra loja. | Use a credencial gerada na loja de `businessSlug`. |
+| `CHANNEL_NOT_FOUND` | A loja não tem canal de venda ativo para esta chave. | Confira o slug e se o canal foi ativado. Mostre "loja indisponível". |
+| `CHANNEL_UNAVAILABLE` | A loja está pausada ou em manutenção. | Mostre `channel.maintenance_message` de `context.get()`; não ofereça compra. |
+| `CUSTOMER_AUTH_REQUIRED` | Não há sessão de comprador válida. | Leve o comprador ao login e repita a chamada depois. |
+| `CUSTOMER_NOT_FOUND` | Não existe conta com esse contato. | Ofereça o cadastro (`sendSignupCode`) se `auth.config().signup_allowed`. |
+| `CUSTOMER_NOT_REGISTERED` | A loja só aceita clientes já cadastrados. | Informe que o acesso é restrito; não ofereça cadastro. |
+| `CUSTOMER_SIGNUP_DISABLED` | A loja não aceita cadastro novo. | Esconda o cadastro quando `auth.config().signup_allowed` for falso. |
+| `OTP_INVALID` | O código digitado está errado. | Peça para digitar de novo. |
+| `OTP_EXPIRED` | O código expirou. | Envie um código novo. |
+| `OTP_TOO_MANY_ATTEMPTS` | Muitas tentativas erradas com este código. | Envie um código novo. |
+| `OTP_RATE_LIMITED` | Códigos pedidos demais para este contato. | Peça para aguardar alguns minutos antes de pedir outro. |
+| `CUSTOMER_PHONE_TAKEN` | O telefone já pertence a outra conta. | Peça outro telefone ou leve o comprador a entrar na conta dele. |
+| `CUSTOMER_FIELD_INVALID` | Um campo do cadastro é inválido (`fieldPath` diz qual). | Mostre `message` junto ao campo. |
+| `CUSTOMER_FIELD_NOT_EDITABLE` | Este campo não pode ser alterado nesta sessão. | Não ofereça a edição deste campo. |
+| `CUSTOMER_FIELDS_REQUIRED` | Faltam dados do cadastro para a operação (`context.missing_fields`). | Peça só os campos devolvidos, grave com `checkout.fillCustomerFields` e repita. |
+| `SESSION_BUSINESS_MISMATCH` | A sessão é de outra loja. | Descarte a sessão e leve ao login. |
+| `SESSION_SCOPE_FORBIDDEN` | A sessão só vale para um pedido e não permite esta ação. | Leve o comprador ao login completo. |
+| `SESSION_CONFLICT` | O navegador já tem a sessão de outro cliente. | Peça para encerrar a sessão atual antes de continuar. |
+| `ORDER_NOT_FOUND` | O pedido não existe ou não é deste comprador. | Busque o pedido aberto com `orders.getOrCreate()`. |
+| `ORDER_ACCESS_DENIED` | O comprador não tem acesso a este pedido. | Busque o pedido aberto com `orders.getOrCreate()`. |
+| `ORDER_ALREADY_PAID` | O pedido já foi pago. | Vá para o acompanhamento; não cobre de novo. |
+| `PRICE_CHANGED` | O preço mudou entre a cotação e a gravação. | Cote de novo, mostre o valor novo e peça confirmação antes de gravar. |
+| `CONCURRENT_MODIFICATION` | A linha foi alterada em outra aba ou aparelho. | Recarregue o pedido e refaça a alteração. |
+| `CONFIGURATION_ALREADY_EXISTS` | Esta configuração do produto já está no pedido. | Altere a quantidade da linha existente em vez de adicionar outra. |
+| `INVALID_DRAFT` | A requisição de linha está incompleta (por exemplo, sem `Idempotency-Key`). | É erro de integração; corrija o código. |
+| `BUNDLE_SLOT_MIN_NOT_MET` | Faltam escolhas obrigatórias no combo. | Mostre `message` e exija a escolha do grupo indicado em `context.slot_id`. |
+| `CUSTOMIZATION_MIN_NOT_MET` | Faltam opções obrigatórias do produto. | Mostre `message` e exija a escolha do grupo indicado. |
+| `DELIVERY_OPTIONS_UNAVAILABLE` | Não há opções de entrega para este pedido (por exemplo, sem endereço). | Peça o endereço de entrega antes de listar as opções. |
+| `DELIVERY_NOT_APPLICABLE` | O pedido não é de entrega. | Ajuste `order_type` com `orders.update` antes de aplicar frete. |
+| `DELIVERY_OPTION_REJECTED` | A opção de entrega escolhida não vale mais. | Liste as opções de novo e peça uma nova escolha. |
+| `COUPON_INVALID` | O cupom não existe ou não vale para este pedido. | Mostre `message` e mantenha o campo aberto. |
+| `PIX_UNAVAILABLE` | A loja não consegue gerar Pix agora. | Ofereça outra forma de pagamento. |
+| `PAYMENT_UNAVAILABLE` | A loja não consegue cobrar online agora. | Ofereça pagamento na entrega, se a loja aceitar. |
+| `PAYMENT_METHOD_UNSUPPORTED` | A forma de pagamento não é aceita neste canal. | Liste as formas em `order.payment_methods`. |
+| `CARD_NOT_FOUND` | O cartão salvo não existe mais. | Atualize a lista com `customer.cards.list()`. |
+| `FEEDBACK_INVALID` | A avaliação não pôde ser registrada. | Mostre `message`. |
+| `IDEMPOTENCY_KEY_REUSED` | A `Idempotency-Key` já foi usada com outro conteúdo. | Gere uma chave nova para a nova operação. |
+| `VALIDATION_ERROR` | A API recusou os dados enviados (`context.details` traz o motivo por campo). | Mostre o detalhe junto aos campos. |
+| `THROTTLED` | Chamadas demais em pouco tempo. | Aguarde e tente de novo; evite repetir em laço. |
+| `NETWORK_ERROR` | O SDK não conseguiu falar com a Zeasy (sem rede ou tempo esgotado). | Ofereça tentar de novo. Em cobrança, repita com a mesma `idempotencyKey`. |
+| `INVALID_RESPONSE` | A resposta da Zeasy veio vazia ou inválida. | Trate como falha temporária e registre o `requestId`. |
+| `UNKNOWN_ERROR` | A API devolveu um erro sem código. | Mostre `message` e registre o `requestId`. |
+| `ROUTE_NOT_FOUND` | O BFF não repassa esta rota. | Use só os métodos do SDK; é erro de integração. |
+| `PAYLOAD_TOO_LARGE` | O corpo da requisição passou do limite do BFF. | Reduza o corpo (`maxBodyBytes` do `createBff`). |
+| `BACKEND_UNAVAILABLE` | O BFF não conseguiu falar com a Zeasy. | Ofereça tentar de novo. |
+| `INVALID_REQUEST` | O BFF não conseguiu ler a requisição. | Confira o corpo enviado. |
+
+---
+
+# Tipos do SDK
+
+Assinaturas exatas de tudo que o pacote exporta. Os nomes de tipo abreviados (por exemplo `v as PixCharge`) são resolvidos pelas definições do arquivo `payment.d.ts`.
+
+### index.d.ts
+
+```ts
+import { C as ChannelContext, a as CatalogListOptions, b as CatalogPage, c as CatalogItem, L as LineInput, B as BatchQuote, d as Contact, e as CustomerProfile, A as AuthConfig, f as CodeSent, g as CodeDelivery, P as ProfileChanges, h as AddressPage, i as AddressInput, j as AddressBookEntry, S as SavedCard, k as LineBatch, M as MutationOptions, O as OrderDetail, l as OrderWarning, m as OrderChanges, n as OrderMutation, o as LineDraft, D as DeliveryOptions, p as OrderAddressResult, q as AvailableCoupon, r as CustomerOperation, s as CustomerField, t as CustomerFieldsResult, u as ChargeOptions, v as PixCharge, w as CardChargeInput, x as CardCharge, y as PaymentStatusBody, F as FeedbackScore, z as FeedbackReason, E as ProblemCategory } from './payment-DWPtm13g.js';
+export { G as AddressType, H as Brand, I as BundleChoice, J as BundleSlot, K as BusinessAddress, N as BusinessHourRange, Q as CardHolderAddress, R as CatalogCategory, T as ContextBusiness, U as CustomerAddress, V as CustomizationChoice, W as CustomizationGroup, X as DeliveryOption, Y as DiscountInfo, Z as FulfillmentStatus, _ as InputMode, $ as Money, a0 as NewCardData, a1 as OrderLine, a2 as OrderPaymentMethod, a3 as OrderSummary, a4 as OrderType, a5 as PaymentDisclosure, a6 as PaymentDisclosureMethod, a7 as PaymentStatus, a8 as PickupLocation, a9 as ProductImage, aa as ProfileAddress, ab as SalesPolicy, ac as Sku, ad as VariantAxis, ae as ZeasyError, ag as ZeasyErrorInit, af as isZeasyError } from './payment-DWPtm13g.js';
+
+declare const SESSION_COOKIE = "store_token";
+interface AuthSession<TCustomer = unknown> {
+    customer: TCustomer;
+    /** Token da sessão; passe a `zeasy.withSession(token)`. */
+    session: string;
+    /** Cabeçalhos `Set-Cookie` da API, para o BFF repassar ao navegador. */
+    setCookie: string[];
+}
+/** Valor do cookie `store_token` num cabeçalho `Cookie` de requisição. */
+declare function sessionFromCookie(cookieHeader: string | null | undefined): string | null;
+
+interface ZeasyConfig {
+    /** Endereço do backoffice da Zeasy, sem barra final. */
+    baseUrl: string;
+    /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
+    apiKey?: string;
+    /** Chave de app do canal de venda, só para os apps da própria Zeasy. Use `apiKey`. */
+    appKey?: string;
+    /** Slug da loja do seller. */
+    businessSlug: string;
+    fetch?: typeof fetch;
+    /** Padrão de 30 segundos por chamada. */
+    timeoutMs?: number;
+}
+declare function createZeasy(config: ZeasyConfig): {
+    context: {
+        get(): Promise<ChannelContext>;
+    };
+    catalog: {
+        list: (options?: CatalogListOptions) => Promise<CatalogPage>;
+        iterate: (options?: Omit<CatalogListOptions, "page">) => AsyncGenerator<CatalogItem>;
+        listAll(options?: Omit<CatalogListOptions, "page">): Promise<CatalogItem[]>;
+        bestSellers(options?: {
+            limit?: number;
+        }): Promise<CatalogItem[]>;
+        get(productId: string): Promise<CatalogItem>;
+        quote(productId: string, lines: LineInput[], options?: {
+            catalogVersion?: number;
+        }): Promise<BatchQuote>;
+    };
+    auth: {
+        verifyLoginCode: (contact: Contact, code: string) => Promise<AuthSession<CustomerProfile>>;
+        verifySignupCode: (contact: Contact, code: string, name: string) => Promise<AuthSession<CustomerProfile>>;
+        config(): Promise<AuthConfig>;
+        sendLoginCode(contact: Contact): Promise<CodeSent>;
+        sendSignupCode(contact: Contact, name: string): Promise<CodeSent>;
+        codeStatus(contact: Contact, purpose: "login" | "signup"): Promise<CodeDelivery>;
+    };
+    /** Cliente preso à sessão de um comprador; o SDK não guarda sessão entre chamadas. */
+    withSession(session: string): {
+        auth: {
+            logout(): Promise<{
+                message: string;
+                setCookie: string[];
+            }>;
+        };
+        customer: {
+            me(): Promise<CustomerProfile>;
+            update(changes: ProfileChanges): Promise<CustomerProfile>;
+            addresses: {
+                list(options?: {
+                    page?: number;
+                    pageSize?: number;
+                }): Promise<AddressPage>;
+                create(input: AddressInput): Promise<AddressBookEntry>;
+                remove(addressId: number): Promise<void>;
+                setDefault(addressId: number): Promise<unknown>;
+            };
+            cards: {
+                list(): Promise<SavedCard[]>;
+                remove(cardId: string): Promise<void>;
+            };
+        };
+        orders: {
+            getOrCreate(options?: {
+                batches?: LineBatch[];
+            } & MutationOptions): Promise<{
+                order: OrderDetail;
+                warnings: OrderWarning[];
+            }>;
+            get(orderId: string): Promise<OrderDetail>;
+            update(orderId: string, changes: OrderChanges): Promise<OrderDetail>;
+            cancel(orderId: string): Promise<{
+                message: string;
+            }>;
+            lines: {
+                preview(orderId: string, batch: LineBatch): Promise<BatchQuote>;
+                add(orderId: string, batch: LineBatch, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
+                get(lineId: string): Promise<Record<string, unknown>>;
+                previewEdit(orderId: string, lineId: string, draft: LineDraft): Promise<BatchQuote>;
+                update(lineId: string, draft: LineDraft, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
+                remove(orderId: string, lineId: string, options?: MutationOptions): Promise<OrderMutation>;
+                removeMany(orderId: string, lineIds: string[], options?: MutationOptions): Promise<OrderMutation>;
+                clear(orderId: string, options?: MutationOptions): Promise<OrderMutation>;
+            };
+        };
+        delivery: {
+            options(orderId: string): Promise<DeliveryOptions>;
+            apply(orderId: string, option: {
+                id: string;
+                rule_id? /** Slug da loja do seller. */: string;
+            }): Promise<OrderDetail>;
+            discard(orderId: string): Promise<OrderDetail>;
+            addAddress(orderId: string, input: AddressInput): Promise<OrderAddressResult>;
+        };
+        coupons: {
+            list(orderId: string): Promise<{
+                coupons: AvailableCoupon[];
+                points_balance: number;
+            }>;
+            apply(orderId: string, code: string): Promise<OrderDetail>;
+            remove(orderId: string): Promise<OrderDetail>;
+        };
+        checkout: {
+            requirements(orderId: string, operation: CustomerOperation): Promise<{
+                operation: CustomerOperation;
+                missing_fields: CustomerField[];
+            }>;
+            fillCustomerFields(orderId: string, values: Partial<Record<CustomerField, string>>): Promise<CustomerFieldsResult>;
+            setCustomerName(orderId: string, name: string): Promise<OrderDetail>;
+            confirm(orderId: string): Promise<OrderDetail>;
+        };
+        payment: {
+            pix(orderId: string, options: ChargeOptions): Promise<PixCharge>;
+            card(orderId: string, input: CardChargeInput, options: ChargeOptions): Promise<CardCharge>;
+            status(orderId: string): Promise<PaymentStatusBody>;
+        };
+        feedback: {
+            rate(orderId: string, score: FeedbackScore, extra?: {
+                reasons?: FeedbackReason[];
+                comment?: string;
+            }): Promise<{
+                message: string;
+            }>;
+            reportProblem(report: {
+                category: ProblemCategory;
+                message: string;
+                screen?: string;
+            }): Promise<{
+                message: string;
+            }>;
+        };
+    };
+};
+type Zeasy = ReturnType<typeof createZeasy>;
+type ZeasySession = ReturnType<Zeasy['withSession']>;
+
+interface ErrorCodeInfo {
+    /** O que aconteceu, em linguagem de produto. */
+    meaning: string;
+    /** O que o código da vitrine deve fazer. */
+    action: string;
+}
+/** Códigos de `ZeasyError.code` que a vitrine deve tratar. A API pode devolver outros: trate o desconhecido como erro genérico e mostre `message`. */
+declare const errorCodes: {
+    APP_IDENTITY_REQUIRED: {
+        meaning: string;
+        action: string;
+    };
+    PARTNER_KEY_INVALID: {
+        meaning: string;
+        action: string;
+    };
+    PARTNER_SCOPE_DENIED: {
+        meaning: string;
+        action: string;
+    };
+    PARTNER_BUSINESS_MISMATCH: {
+        meaning: string;
+        action: string;
+    };
+    CHANNEL_NOT_FOUND: {
+        meaning: string;
+        action: string;
+    };
+    CHANNEL_UNAVAILABLE: {
+        meaning: string;
+        action: string;
+    };
+    CUSTOMER_AUTH_REQUIRED: {
+        meaning: string;
+        action: string;
+    };
+    CUSTOMER_NOT_FOUND: {
+        meaning: string;
+        action: string;
+    };
+    CUSTOMER_NOT_REGISTERED: {
+        meaning: string;
+        action: string;
+    };
+    CUSTOMER_SIGNUP_DISABLED: {
+        meaning: string;
+        action: string;
+    };
+    OTP_INVALID: {
+        meaning: string;
+        action: string;
+    };
+    OTP_EXPIRED: {
+        meaning: string;
+        action: string;
+    };
+    OTP_TOO_MANY_ATTEMPTS: {
+        meaning: string;
+        action: string;
+    };
+    OTP_RATE_LIMITED: {
+        meaning: string;
+        action: string;
+    };
+    CUSTOMER_PHONE_TAKEN: {
+        meaning: string;
+        action: string;
+    };
+    CUSTOMER_FIELD_INVALID: {
+        meaning: string;
+        action: string;
+    };
+    CUSTOMER_FIELD_NOT_EDITABLE: {
+        meaning: string;
+        action: string;
+    };
+    CUSTOMER_FIELDS_REQUIRED: {
+        meaning: string;
+        action: string;
+    };
+    SESSION_BUSINESS_MISMATCH: {
+        meaning: string;
+        action: string;
+    };
+    SESSION_SCOPE_FORBIDDEN: {
+        meaning: string;
+        action: string;
+    };
+    SESSION_CONFLICT: {
+        meaning: string;
+        action: string;
+    };
+    ORDER_NOT_FOUND: {
+        meaning: string;
+        action: string;
+    };
+    ORDER_ACCESS_DENIED: {
+        meaning: string;
+        action: string;
+    };
+    ORDER_ALREADY_PAID: {
+        meaning: string;
+        action: string;
+    };
+    PRICE_CHANGED: {
+        meaning: string;
+        action: string;
+    };
+    CONCURRENT_MODIFICATION: {
+        meaning: string;
+        action: string;
+    };
+    CONFIGURATION_ALREADY_EXISTS: {
+        meaning: string;
+        action: string;
+    };
+    INVALID_DRAFT: {
+        meaning: string;
+        action: string;
+    };
+    BUNDLE_SLOT_MIN_NOT_MET: {
+        meaning: string;
+        action: string;
+    };
+    CUSTOMIZATION_MIN_NOT_MET: {
+        meaning: string;
+        action: string;
+    };
+    DELIVERY_OPTIONS_UNAVAILABLE: {
+        meaning: string;
+        action: string;
+    };
+    DELIVERY_NOT_APPLICABLE: {
+        meaning: string;
+        action: string;
+    };
+    DELIVERY_OPTION_REJECTED: {
+        meaning: string;
+        action: string;
+    };
+    COUPON_INVALID: {
+        meaning: string;
+        action: string;
+    };
+    PIX_UNAVAILABLE: {
+        meaning: string;
+        action: string;
+    };
+    PAYMENT_UNAVAILABLE: {
+        meaning: string;
+        action: string;
+    };
+    PAYMENT_METHOD_UNSUPPORTED: {
+        meaning: string;
+        action: string;
+    };
+    CARD_NOT_FOUND: {
+        meaning: string;
+        action: string;
+    };
+    FEEDBACK_INVALID: {
+        meaning: string;
+        action: string;
+    };
+    IDEMPOTENCY_KEY_REUSED: {
+        meaning: string;
+        action: string;
+    };
+    VALIDATION_ERROR: {
+        meaning: string;
+        action: string;
+    };
+    THROTTLED: {
+        meaning: string;
+        action: string;
+    };
+    NETWORK_ERROR: {
+        meaning: string;
+        action: string;
+    };
+    INVALID_RESPONSE: {
+        meaning: string;
+        action: string;
+    };
+    UNKNOWN_ERROR: {
+        meaning: string;
+        action: string;
+    };
+    ROUTE_NOT_FOUND: {
+        meaning: string;
+        action: string;
+    };
+    PAYLOAD_TOO_LARGE: {
+        meaning: string;
+        action: string;
+    };
+    BACKEND_UNAVAILABLE: {
+        meaning: string;
+        action: string;
+    };
+    INVALID_REQUEST: {
+        meaning: string;
+        action: string;
+    };
+};
+type ZeasyErrorCode = keyof typeof errorCodes;
+
+export { AddressBookEntry, AddressInput, AddressPage, AuthConfig, type AuthSession, AvailableCoupon, BatchQuote, CardCharge, CardChargeInput, CatalogItem, CatalogListOptions, CatalogPage, ChannelContext, ChargeOptions, CodeDelivery, CodeSent, Contact, CustomerField, CustomerFieldsResult, CustomerOperation, CustomerProfile, DeliveryOptions, type ErrorCodeInfo, FeedbackReason, FeedbackScore, LineBatch, LineDraft, LineInput, MutationOptions, OrderAddressResult, OrderChanges, OrderDetail, OrderMutation, OrderWarning, PaymentStatusBody, PixCharge, ProblemCategory, ProfileChanges, SESSION_COOKIE, SavedCard, type Zeasy, type ZeasyConfig, type ZeasyErrorCode, type ZeasySession, createZeasy, errorCodes, sessionFromCookie };
+```
+
+### bff.d.ts
+
+```ts
+interface BffConfig {
+    /** Endereço do backoffice da Zeasy. */
+    baseUrl: string;
+    /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine; só existe aqui, nunca no navegador. */
+    apiKey?: string;
+    /** Chave de app do canal, só para os apps da própria Zeasy. Use `apiKey`. */
+    appKey?: string;
+    /** Loja única atendida por este BFF; o que o navegador mandar é substituído por ela. */
+    businessSlug: string;
+    /** Onde o handler está montado; o navegador chama `{basePath}/api/v1/...`. Padrão `/api/zeasy`. */
+    basePath?: string;
+    /** `Path` do cookie de sessão no navegador. Padrão `/`. */
+    cookiePath?: string;
+    /** Proxies confiáveis à frente do BFF, para achar o IP do comprador no `X-Forwarded-For`. Padrão 1. */
+    trustedProxyHops?: number;
+    /** Padrão 256 KiB. */
+    maxBodyBytes?: number;
+    /** Padrão 20 segundos. */
+    timeoutMs?: number;
+    fetch?: typeof fetch;
+}
+type BffHandler = (request: Request) => Promise<Response>;
+/** Handler (`Request` → `Response`) que repassa as chamadas do navegador à API com a chave de app, presas à loja configurada. */
+declare function createBff(config: BffConfig): BffHandler;
+
+export { type BffConfig, type BffHandler, createBff };
+```
+
+### browser.d.ts
+
+```ts
+import { C as ChannelContext, a as CatalogListOptions, b as CatalogPage, c as CatalogItem, L as LineInput, B as BatchQuote, d as Contact, e as CustomerProfile, A as AuthConfig, f as CodeSent, g as CodeDelivery, P as ProfileChanges, h as AddressPage, i as AddressInput, j as AddressBookEntry, S as SavedCard, k as LineBatch, M as MutationOptions, O as OrderDetail, l as OrderWarning, m as OrderChanges, n as OrderMutation, o as LineDraft, D as DeliveryOptions, p as OrderAddressResult, q as AvailableCoupon, r as CustomerOperation, s as CustomerField, t as CustomerFieldsResult, u as ChargeOptions, v as PixCharge, w as CardChargeInput, x as CardCharge, y as PaymentStatusBody, F as FeedbackScore, z as FeedbackReason, E as ProblemCategory } from './payment-DWPtm13g.js';
+export { G as AddressType, H as Brand, I as BundleChoice, J as BundleSlot, K as BusinessAddress, N as BusinessHourRange, Q as CardHolderAddress, R as CatalogCategory, T as ContextBusiness, U as CustomerAddress, V as CustomizationChoice, W as CustomizationGroup, X as DeliveryOption, Y as DiscountInfo, Z as FulfillmentStatus, _ as InputMode, $ as Money, a0 as NewCardData, a1 as OrderLine, a2 as OrderPaymentMethod, a3 as OrderSummary, a4 as OrderType, a5 as PaymentDisclosure, a6 as PaymentDisclosureMethod, a7 as PaymentStatus, a8 as PickupLocation, a9 as ProductImage, aa as ProfileAddress, ab as SalesPolicy, ac as Sku, ad as VariantAxis, ae as ZeasyError, af as isZeasyError } from './payment-DWPtm13g.js';
+
+interface ZeasyBrowserConfig {
+    /** Onde o `createBff` está montado. Padrão `/api/zeasy`. */
+    basePath?: string;
+    fetch?: typeof fetch;
+    timeoutMs?: number;
+}
+/**
+ * Cliente para o navegador: fala só com o BFF da própria agência, que guarda a chave de app
+ * e a sessão (cookie HttpOnly). Mesmos módulos do cliente de servidor, sem token.
+ */
+declare function createZeasyBrowser(config?: ZeasyBrowserConfig): {
+    context: {
+        get(): Promise<ChannelContext>;
+    };
+    catalog: {
+        list: (options?: CatalogListOptions) => Promise<CatalogPage>;
+        iterate: (options?: Omit<CatalogListOptions, "page">) => AsyncGenerator<CatalogItem>;
+        listAll(options?: Omit<CatalogListOptions, "page">): Promise<CatalogItem[]>;
+        bestSellers(options?: {
+            limit?: number;
+        }): Promise<CatalogItem[]>;
+        get(productId: string): Promise<CatalogItem>;
+        quote(productId: string, lines: LineInput[], options?: {
+            catalogVersion?: number;
+        }): Promise<BatchQuote>;
+    };
+    auth: {
+        verifyLoginCode: (contact: Contact, code: string) => Promise<{
+            customer: CustomerProfile;
+        }>;
+        verifySignupCode: (contact: Contact, code: string, name: string) => Promise<{
+            customer: CustomerProfile;
+        }>;
+        logout(): Promise<{
+            message: string;
+        }>;
+        config(): Promise<AuthConfig>;
+        sendLoginCode(contact: Contact): Promise<CodeSent>;
+        sendSignupCode(contact: Contact, name: string): Promise<CodeSent>;
+        codeStatus(contact: Contact, purpose: "login" | "signup"): Promise<CodeDelivery>;
+    };
+    customer: {
+        me(): Promise<CustomerProfile>;
+        update(changes: ProfileChanges): Promise<CustomerProfile>;
+        addresses: {
+            list(options?: {
+                page?: number;
+                pageSize?: number;
+            }): Promise<AddressPage>;
+            create(input: AddressInput): Promise<AddressBookEntry>;
+            remove(addressId: number): Promise<void>;
+            setDefault(addressId: number): Promise<unknown>;
+        };
+        cards: {
+            list(): Promise<SavedCard[]>;
+            remove(cardId: string): Promise<void>;
+        };
+    };
+    orders: {
+        getOrCreate(options?: {
+            batches?: LineBatch[];
+        } & MutationOptions): Promise<{
+            order: OrderDetail;
+            warnings: OrderWarning[];
+        }>;
+        get(orderId: string): Promise<OrderDetail>;
+        update(orderId: string, changes: OrderChanges): Promise<OrderDetail>;
+        cancel(orderId: string): Promise<{
+            message: string;
+        }>;
+        lines: {
+            preview(orderId: string, batch: LineBatch): Promise<BatchQuote>;
+            add(orderId: string, batch: LineBatch, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
+            get(lineId: string): Promise<Record<string, unknown>>;
+            previewEdit(orderId: string, lineId: string, draft: LineDraft): Promise<BatchQuote>;
+            update(lineId: string, draft: LineDraft, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
+            remove(orderId: string, lineId: string, options?: MutationOptions): Promise<OrderMutation>;
+            removeMany(orderId: string, lineIds: string[], options?: MutationOptions): Promise<OrderMutation>;
+            clear(orderId: string, options?: MutationOptions): Promise<OrderMutation>;
+        };
+    };
+    delivery: {
+        options(orderId: string): Promise<DeliveryOptions>;
+        apply(orderId: string, option: {
+            id: string;
+            rule_id?: string;
+        }): Promise<OrderDetail>;
+        discard(orderId: string): Promise<OrderDetail>;
+        addAddress(orderId: string, input: AddressInput): Promise<OrderAddressResult>;
+    };
+    coupons: {
+        list(orderId: string): Promise<{
+            coupons: AvailableCoupon[];
+            points_balance: number;
+        }>;
+        apply(orderId: string, code: string): Promise<OrderDetail>;
+        remove(orderId: string): Promise<OrderDetail>;
+    };
+    checkout: {
+        requirements(orderId: string, operation: CustomerOperation): Promise<{
+            operation: CustomerOperation;
+            missing_fields: CustomerField[];
+        }>;
+        fillCustomerFields(orderId: string, values: Partial<Record<CustomerField, string>>): Promise<CustomerFieldsResult>;
+        setCustomerName(orderId: string, name: string): Promise<OrderDetail>;
+        confirm(orderId: string): Promise<OrderDetail>;
+    };
+    payment: {
+        pix(orderId: string, options: ChargeOptions): Promise<PixCharge>;
+        card(orderId: string, input: CardChargeInput, options: ChargeOptions): Promise<CardCharge>;
+        status(orderId: string): Promise<PaymentStatusBody>;
+    };
+    feedback: {
+        rate(orderId: string, score: FeedbackScore, extra?: {
+            reasons?: FeedbackReason[];
+            comment?: string;
+        }): Promise<{
+            message: string;
+        }>;
+        reportProblem(report: {
+            category: ProblemCategory;
+            message: string;
+            screen?: string;
+        }): Promise<{
+            message: string;
+        }>;
+    };
+};
+type ZeasyBrowser = ReturnType<typeof createZeasyBrowser>;
+
+export { AddressBookEntry, AddressInput, AuthConfig, AvailableCoupon, BatchQuote, CardCharge, CardChargeInput, CatalogItem, CatalogPage, ChannelContext, CustomerField, CustomerFieldsResult, CustomerOperation, CustomerProfile, DeliveryOptions, FeedbackReason, FeedbackScore, LineBatch, LineDraft, LineInput, OrderAddressResult, OrderDetail, OrderMutation, OrderWarning, PaymentStatusBody, PixCharge, ProblemCategory, SavedCard, type ZeasyBrowser, type ZeasyBrowserConfig, createZeasyBrowser };
+```
+
+### payment.d.ts
+
+```ts
+type Money = string;
+interface BusinessHourRange {
+    days: number[];
+    open_time: string;
+    close_time: string;
+    is_closed: boolean;
+}
+interface BusinessAddress {
+    street: string;
+    number: string;
+    complement: string | null;
+    neighborhood: string;
+    city: string;
+    state: string;
+    postal_code: string;
+    latitude: number | null;
+    longitude: number | null;
+}
+interface ContextBusiness {
+    id: string;
+    slug: string;
+    name: string;
+    description: string | null;
+    email: string | null;
+    website: string | null;
+    wa_id: string | null;
+    document: string | null;
+    timezone: string;
+    currency: string;
+    hours: BusinessHourRange[];
+    address: BusinessAddress | null;
+}
+interface Brand {
+    logo: string | null;
+    favicon: string | null;
+    primary_color: string;
+    secondary_color: string;
+    font_family: 'system' | 'serif' | 'rounded' | 'mono';
+    instagram_url: string;
+    facebook_url: string;
+    tiktok_url: string;
+    whatsapp_number: string;
+    footer_text: string;
+}
+interface ChannelContext {
+    business: ContextBusiness;
+    brand: Brand;
+    channel: {
+        kind: string;
+        status: 'active' | 'paused';
+        is_under_maintenance: boolean;
+        maintenance_message: string;
+        customer_access: 'open' | 'existing_only';
+        settings: Record<string, unknown>;
+        settings_version: number;
+        config: Record<string, unknown>;
+    };
+}
+type InputMode = 'single' | 'multiple' | 'quantity';
+interface ProductImage {
+    id: string;
+    image_url: string | null;
+    order: number;
+    is_primary: boolean;
+    alt_text: string | null;
+}
+interface CatalogCategory {
+    id: string;
+    name: string;
+    slug: string;
+}
+interface VariantAxis {
+    id: string;
+    name: string;
+    selection: {
+        mode: InputMode;
+        min_distinct: number;
+        max_distinct: number | null;
+        min_units: number;
+        max_units: number | null;
+        max_units_per_value: number | null;
+        scope: 'configuration' | 'order';
+    };
+    values: {
+        id: string;
+        name: string;
+        image: string | null;
+        is_default: boolean;
+    }[];
+}
+interface BundleChoice {
+    id: string;
+    component_sku_id: string;
+    name: string;
+    quantity_per_bundle_unit: number;
+    price: Money | null;
+    available: boolean;
+}
+interface BundleSlot {
+    id: string;
+    name: string;
+    position?: number;
+    min_choices: number;
+    max_choices: number;
+    is_required: boolean;
+    choices: BundleChoice[];
+}
+interface Sku {
+    id: string;
+    code: string;
+    values: string[];
+    variant_values: Record<string, string>;
+    price: Money | null;
+    compare_at_price: Money | null;
+    price_tiers: {
+        min_quantity: number;
+        unit_price: Money;
+    }[];
+    price_unavailable: boolean;
+    available: boolean;
+    available_quantity: number | null;
+    image: string | null;
+    bundle: {
+        inventory_policy: string;
+        slots: BundleSlot[];
+    } | null;
+}
+interface CustomizationChoice {
+    id: string;
+    name: string;
+    description: string;
+    price: Money | null;
+}
+interface CustomizationGroup {
+    id: string;
+    name: string;
+    position?: number;
+    input_mode: InputMode;
+    min_choices: number;
+    max_choices: number | null;
+    min_units: number;
+    max_units: number | null;
+    max_units_per_choice: number | null;
+    is_required: boolean;
+    choices: CustomizationChoice[];
+}
+interface SalesPolicy {
+    id: string;
+    target: 'product' | 'sku';
+    min_total: number | null;
+    max_total: number | null;
+    increment: number | null;
+    case_pack: number | null;
+    allow_sku_mix: boolean;
+}
+interface CatalogItem {
+    id: string;
+    name: string;
+    description: string | null;
+    slug: string;
+    brand: string | null;
+    category: CatalogCategory | null;
+    is_highlight: boolean;
+    is_best_seller?: boolean;
+    availability: string;
+    catalog_configuration_version: number;
+    image: string | null;
+    images: ProductImage[];
+    available: boolean;
+    price: Money | null;
+    compare_at_price: Money | null;
+    is_from_price: boolean;
+    axes: VariantAxis[];
+    skus: Sku[];
+    customization_groups: CustomizationGroup[];
+    sales_policy: SalesPolicy | null;
+}
+interface CatalogPage {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: CatalogItem[];
+}
+interface LineInput {
+    sku_id: string;
+    quantity: number;
+    customizations: {
+        choice_id: string;
+        units: number;
+    }[];
+    components: {
+        slot_id: string;
+        bundle_choice_id: string;
+        quantity: number;
+    }[];
+    observation?: string;
+}
+interface BatchQuote {
+    product_id: string;
+    observed_catalog_configuration_version: number;
+    lines: {
+        sku_id: string;
+        quantity: number;
+        unit_price: Money;
+        line_total: Money;
+        price_breakdown: Record<string, unknown>[];
+    }[];
+    batch_total: Money;
+    price_version: string;
+    request_id: string;
+    availability_scope?: string;
+    observed_line_version?: number;
+}
+interface AuthConfig {
+    login_identity_kind: 'email' | 'phone';
+    customer_access: 'open' | 'existing_only';
+    signup_allowed: boolean;
+}
+interface OrderSummary {
+    id: string;
+    order_id: string;
+    created_at: string;
+    fulfillment_status: FulfillmentStatus;
+    payment_status: PaymentStatus;
+    is_enabled: boolean;
+    total: Money;
+    items_count: number;
+}
+interface ProfileAddress {
+    id: number;
+    street: string;
+    number: string;
+    complement: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+    postal_code: string;
+    is_default: boolean;
+}
+interface CustomerProfile {
+    id: string;
+    name: string;
+    email: string;
+    phone_number: string;
+    document: string | null;
+    addresses: ProfileAddress[];
+    recent_orders: OrderSummary[];
+    stats: {
+        orders_this_month: number;
+        spent_this_month: Money;
+    };
+    saved_cards: SavedCard[];
+}
+type AddressType = 'home' | 'work' | 'delivery' | 'billing' | 'other';
+interface AddressBookEntry extends ProfileAddress {
+    address_type: AddressType;
+    created_at: string;
+}
+interface CustomerAddress {
+    id: number;
+    created_at: string;
+    updated_at: string;
+    postal_code: string;
+    street: string;
+    number: string;
+    complement: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+    latitude: number | null;
+    longitude: number | null;
+    address_type: AddressType;
+    is_default: boolean;
+    order_only: boolean;
+    customer: string;
+}
+interface AddressInput {
+    address_type?: AddressType;
+    postal_code: string;
+    street: string;
+    number: string;
+    complement?: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+    is_default?: boolean;
+}
+type FulfillmentStatus = 'awaiting_acceptance' | 'accepted' | 'preparing' | 'in_transit' | 'delivered' | 'cancelled';
+type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
+type OrderType = 'delivery' | 'pickup';
+interface OrderPaymentMethod {
+    id: string;
+    payment_type: 'PIX' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'BANK_SLIP' | 'CASH';
+    payment_type_display: string;
+    display_name: string;
+    method_type: 'online' | 'offline';
+    method_type_display: string;
+    in_checkout: boolean;
+    on_delivery: boolean;
+    fee_type: 'PERCENT' | 'AMOUNT';
+    fee_value: Money | null;
+    fee_display: string;
+    max_installments: number;
+    is_active: boolean;
+}
+interface OrderLine {
+    id: string;
+    configuration_id: string;
+    sku_id: string;
+    product_id: string;
+    quantity: number;
+    version: number;
+    status: 'active' | 'cancelled';
+    observation: string;
+    product_name: string;
+    sku_code: string;
+    variant_values: {
+        axis: string;
+        value: string;
+    }[];
+    image: string | null;
+    sku_unit_price: Money;
+    unit_price: Money;
+    compare_at_price: Money | null;
+    line_total: Money;
+    price_breakdown: Record<string, unknown>[];
+    customizations: {
+        choice_id: string | null;
+        group_name: string;
+        choice_name: string;
+        units: number;
+        unit_price: Money;
+    }[];
+    components: {
+        slot_id: string | null;
+        bundle_choice_id: string | null;
+        slot_name: string;
+        product_name: string;
+        sku_code: string;
+        quantity: number;
+        unit_price: Money;
+    }[];
+}
+interface DeliveryOption {
+    id: string;
+    rule_id?: string;
+    type: string;
+    type_display: string;
+    fee: number;
+    estimated_time: string;
+    description: string;
+    distance_km: number | null;
+    free_shipping_min_amount: number | null;
+}
+interface PickupLocation {
+    id: string;
+    name: string;
+    street: string;
+    number: string;
+    complement: string | null;
+    neighborhood: string;
+    city: string;
+    state: string;
+    postal_code: string;
+}
+interface DiscountInfo {
+    type: 'coupon' | 'sale' | 'manual';
+    discount_percentage: Money;
+    discount_amount: Money;
+    coupon_discount: Money;
+    sale_discount: Money;
+    applied_at: string | null;
+    coupon_code?: string;
+    points_used?: number;
+    coupon_details?: {
+        required_points: number;
+        expiration_date: string | null;
+    };
+    description?: string;
+}
+interface OrderDetail {
+    id: string;
+    order_id: string;
+    fulfillment_status: FulfillmentStatus;
+    payment_status: PaymentStatus;
+    is_enabled: boolean;
+    order_type: OrderType;
+    created_at: string;
+    updated_at: string;
+    subtotal: Money;
+    delivery_fee: Money;
+    amount_value: Money;
+    payment: OrderPaymentMethod | null;
+    pay_on_delivery: boolean;
+    payment_fee: Money;
+    notes: string | null;
+    discount: Money;
+    discount_info: DiscountInfo | null;
+    customer: {
+        id: string;
+        name: string;
+        email: string | null;
+        wa_id: string | null;
+        document: string | null;
+        addresses: CustomerAddress[];
+    };
+    lines: OrderLine[];
+    delivery: {
+        id: string;
+        type: OrderType;
+        fee: Money;
+        rule_id: string | null;
+        estimated_time: string | null;
+    };
+    delivery_address: CustomerAddress | null;
+    payment_methods: OrderPaymentMethod[];
+    business: {
+        payment_disclosures?: Partial<Record<PaymentDisclosureMethod, PaymentDisclosure | null>>;
+        id: string;
+        name: string;
+        description: string | null;
+        slug: string;
+        business_type: string;
+        business_category: string;
+        document: string | null;
+        document_type: string | null;
+        wa_id: string | null;
+        email: string | null;
+        website: string | null;
+        timezone: string;
+        currency: string;
+        has_payment_provider: boolean;
+        online_payment_minimum: Money | null;
+        brand: Brand;
+        pickup_locations: PickupLocation[];
+    };
+    delivery_options: DeliveryOption[];
+}
+interface LineBatch {
+    configuration_id?: string;
+    lines: LineInput[];
+    expected_catalog_configuration_version?: number;
+}
+type LineDraft = Omit<LineInput, 'sku_id'>;
+interface OrderWarning {
+    code: string;
+    message: string;
+}
+interface OrderMutation {
+    success: true;
+    data: OrderDetail;
+    warnings: OrderWarning[];
+    order_line_ids?: string[];
+    order_line_id?: string;
+    configuration_id?: string;
+    price_version?: string;
+}
+interface AvailableCoupon {
+    id: string;
+    code: string;
+    discount_type: 'percentage' | 'fixed_amount';
+    discount_value: Money;
+    discount_display: string;
+    estimated_discount: Money;
+    expiration_date: string;
+    required_points: number;
+    allowed_payment_methods: string[];
+    eligible: boolean;
+    blocked_reason: string | null;
+    min_order_value: Money | null;
+    scope_products: unknown;
+    blocked_kind: string | null;
+    missing_amount: Money;
+}
+type CustomerOperation = 'confirm_order' | 'confirm_pay_on_delivery' | 'start_online_payment';
+type CustomerField = 'phone' | 'email' | 'document';
+interface PaymentDisclosure {
+    provider: string;
+    name: string;
+    legal_name: string;
+    statement: string;
+    seal_url: string | null;
+    support: {
+        phone: string | null;
+        email: string | null;
+        note: string | null;
+    };
+}
+type PaymentDisclosureMethod = 'pix' | 'card' | 'boleto';
+interface PixCharge {
+    success: true;
+    transaction_id: string;
+    status: 'pending' | 'processing' | 'succeeded' | 'failed' | 'canceled' | 'refunded';
+    qr_code_data: string | null;
+    qr_code_image_url: string | null;
+    amount: Money;
+    expires_at: string | null;
+    request_id: string;
+    disclosure?: PaymentDisclosure | null;
+}
+interface CardHolderAddress {
+    postal_code: string;
+    address_number: string;
+}
+interface SavedCard {
+    id: string;
+    brand: string;
+    last_four: string;
+    expiration_date: string;
+    is_default: boolean;
+}
+interface NewCardData {
+    holder_name: string;
+    number: string;
+    expiration: string;
+    cvv: string;
+    brand: string;
+    holder?: CardHolderAddress;
+}
+/** Cartão digitado agora ou um dos salvos (`card_id`), nunca os dois. */
+type CardChargeInput = {
+    installments: number;
+    card: NewCardData;
+    card_id?: undefined;
+} | {
+    installments: number;
+    card_id: string;
+    card?: undefined;
+};
+interface CardCharge {
+    success: boolean;
+    status: PixCharge['status'];
+    transaction_id: string;
+    message: string | null;
+    request_id: string;
+}
+interface PaymentStatusBody {
+    success: true;
+    fulfillment_status: FulfillmentStatus;
+    payment_status: PaymentStatus;
+    is_enabled: boolean;
+    is_editable: boolean;
+    edit_block_reason: string | null;
+    transaction: {
+        id: string;
+        status: PixCharge['status'];
+        method_type: 'pix' | 'credit_card';
+        paid_at: string | null;
+    } | null;
+}
+type FeedbackScore = 'poor' | 'ok' | 'great';
+type FeedbackReason = 'fast_and_practical' | 'solved_my_doubts' | 'attentive_service' | 'easy_to_buy' | 'personalized_offers';
+interface DeliveryOptions {
+    options: DeliveryOption[];
+    distance_km: number | null;
+}
+interface OrderAddressResult {
+    address: CustomerAddress;
+    auto_selected: boolean;
+    order: OrderDetail | null;
+}
+interface CustomerFieldsResult {
+    name: string;
+    email: string | null;
+    document: string | null;
+    phone: string | null;
+}
+type ProblemCategory = 'order' | 'payment' | 'catalog' | 'delivery' | 'other';
+
+interface ZeasyErrorInit {
+    code: string;
+    message: string;
+    status: number;
+    fieldPath?: string | null;
+    context?: Record<string, unknown>;
+    requestId?: string | null;
+}
+declare class ZeasyError extends Error {
+    readonly code: string;
+    readonly status: number;
+    readonly fieldPath: string | null;
+    readonly context: Record<string, unknown>;
+    readonly requestId: string | null;
+    constructor(init: ZeasyErrorInit);
+    /** Monta o erro a partir da resposta da API, no envelope `{error: {...}, request_id}` ou no formato antigo do DRF. */
+    static fromResponse(status: number, body: unknown, headerRequestId?: string | null): ZeasyError;
+    static network(cause: unknown): ZeasyError;
+}
+declare function isZeasyError(value: unknown): value is ZeasyError;
+
+interface CatalogListOptions {
+    search?: string;
+    isHighlight?: boolean;
+    page?: number;
+    /** Máximo de 100 por página. */
+    pageSize?: number;
+}
+
+type Contact = {
+    email: string;
+    phone?: undefined;
+} | {
+    phone: string;
+    email?: undefined;
+};
+interface CodeSent {
+    success: true;
+    sent: boolean;
+    message: string;
+}
+type CodeDelivery = 'ok' | 'delivered' | 'failed';
+
+interface AddressPage {
+    pagination: {
+        count: number;
+        page: number;
+        pages: number;
+        page_size: number;
+        next: string | null;
+        previous: string | null;
+    };
+    results: AddressBookEntry[];
+}
+interface ProfileChanges {
+    name?: string;
+    email?: string;
+    wa_id?: string;
+    document?: string;
+}
+
+interface OrderChanges {
+    order_type?: OrderType;
+    delivery_address_id?: number;
+    payment?: string;
+    pay_on_delivery?: boolean;
+    notes?: string;
+}
+interface MutationOptions {
+    /** Padrão: UUID novo. Reenvie a mesma chave para repetir a chamada sem duplicar. */
+    idempotencyKey?: string;
+}
+
+interface ChargeOptions {
+    /** Obrigatória. Guarde-a por tentativa de pagamento e reenvie a mesma ao repetir: chave nova cobra de novo. */
+    idempotencyKey: string;
+}
+
+export { type Money as $, type AuthConfig as A, type BatchQuote as B, type ChannelContext as C, type DeliveryOptions as D, type ProblemCategory as E, type FeedbackScore as F, type AddressType as G, type Brand as H, type BundleChoice as I, type BundleSlot as J, type BusinessAddress as K, type LineInput as L, type MutationOptions as M, type BusinessHourRange as N, type OrderDetail as O, type ProfileChanges as P, type CardHolderAddress as Q, type CatalogCategory as R, type SavedCard as S, type ContextBusiness as T, type CustomerAddress as U, type CustomizationChoice as V, type CustomizationGroup as W, type DeliveryOption as X, type DiscountInfo as Y, type FulfillmentStatus as Z, type InputMode as _, type CatalogListOptions as a, type NewCardData as a0, type OrderLine as a1, type OrderPaymentMethod as a2, type OrderSummary as a3, type OrderType as a4, type PaymentDisclosure as a5, type PaymentDisclosureMethod as a6, type PaymentStatus as a7, type PickupLocation as a8, type ProductImage as a9, type ProfileAddress as aa, type SalesPolicy as ab, type Sku as ac, type VariantAxis as ad, ZeasyError as ae, isZeasyError as af, type ZeasyErrorInit as ag, type CatalogPage as b, type CatalogItem as c, type Contact as d, type CustomerProfile as e, type CodeSent as f, type CodeDelivery as g, type AddressPage as h, type AddressInput as i, type AddressBookEntry as j, type LineBatch as k, type OrderWarning as l, type OrderChanges as m, type OrderMutation as n, type LineDraft as o, type OrderAddressResult as p, type AvailableCoupon as q, type CustomerOperation as r, type CustomerField as s, type CustomerFieldsResult as t, type ChargeOptions as u, type PixCharge as v, type CardChargeInput as w, type CardCharge as x, type PaymentStatusBody as y, type FeedbackReason as z };
+```
