@@ -55,6 +55,16 @@
         "types": "./dist/browser.d.cts",
         "default": "./dist/browser.cjs"
       }
+    },
+    "./selection": {
+      "import": {
+        "types": "./dist/selection.d.ts",
+        "default": "./dist/selection.js"
+      },
+      "require": {
+        "types": "./dist/selection.d.cts",
+        "default": "./dist/selection.cjs"
+      }
     }
   },
   "files": [

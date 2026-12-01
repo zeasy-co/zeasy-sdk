@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Adicionado
+- Módulo `@zeasy-co/sdk/selection`: lógica de escolha de produto em funções puras, sem rede nem framework. Cobre variações (eixos `single`, `multiple` e `quantity`), adicionais, partes de combo, regras de quantidade da `sales_policy` (mínimo, máximo, incremento, caixa fechada), faixas de preço, lista de pendências (`selectionProblems`), montagem das linhas (`toLines`) e descrição de linhas da sacola e do pedido.
+- Guia "Variações e opções".
+
 ### Alterado (quebra de API)
 - `createZeasy` virou `createStorefront`; `createZeasyBrowser` virou `createBrowserStorefront`. Tipos: `Zeasy` → `Storefront`, `ZeasySession` → `StorefrontSession`, `ZeasyConfig` → `StorefrontConfig`, `ZeasyBrowser` → `BrowserStorefront`, `OrderChanges` → `CartChanges`, `CatalogListOptions` → `ProductListOptions`.
 - Os módulos seguem um padrão só: verbos `list`, `retrieve`, `create`, `update`, `delete`, com o subrecurso no fim do nome.

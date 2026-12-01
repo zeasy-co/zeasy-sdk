@@ -155,7 +155,7 @@ Antes de colocar na sacola, cote. A cotação calcula o total com adicionais, co
 import type { LineInput } from '@zeasy-co/sdk';
 
 const linha: LineInput = {
-  sku_id: product.skus[0].id,
+  sku_id: product.skus.find((sku) => sku.available)!.id,
   quantity: 2,
   customizations: [{ choice_id: 'id-da-opcao', units: 1 }],
   components: [],
@@ -168,11 +168,120 @@ const cotacao = await storefront.product.quote(product.id, [linha], {
 console.log(cotacao.batch_total, cotacao.lines[0].unit_price);
 ```
 
+Com variações, combos ou adicionais obrigatórios, não escolha o SKU na mão: use o módulo de Variações e opções (seção correspondente), que resolve o SKU e monta as linhas.
+
 Se faltar uma escolha obrigatória, a API responde com `CUSTOMIZATION_MIN_NOT_MET` (adicionais) ou `BUNDLE_SLOT_MIN_NOT_MET` (combo), e o `fieldPath` aponta a linha e o campo. Mostre a mensagem e peça a escolha.
 
 ## Próximo passo
 
 Login e cadastro (seção correspondente): o pedido exige um comprador identificado.
+
+---
+
+# Variações e opções
+
+Um produto pode pedir escolhas antes de ir para a sacola: tamanho, adicionais obrigatórios, partes de um combo, quantidades por sabor, caixa fechada. O módulo `@zeasy-co/sdk/selection` guarda essas escolhas, diz o que falta e monta as linhas que a API espera. Ele é feito só de funções puras, sem rede e sem React: serve em qualquer framework, no navegador ou no servidor.
+
+> **Nota:** As regras de preço, estoque e validade continuam sendo da API. O módulo só impede que a tela envie uma seleção que a API já sabe que vai recusar e explica o motivo ao comprador. No fim, sempre cote com `product.quote`.
+
+## O que o catálogo descreve
+
+| Campo do produto | O que significa |
+|---|---|
+| `axes` | variações (tamanho, cor, sabor). Cada eixo tem `selection.mode`: `single` (escolhe um valor), `multiple` ou `quantity` (distribui unidades entre os valores, como "2 Abacaxi e 3 Morango") |
+| `skus` | cada combinação vendável, com preço, estoque e, em combo, as `bundle.slots` |
+| `customization_groups` | adicionais e personalizações: `single`, `multiple` ou `quantity`, com mínimo, máximo e unidades |
+| `sales_policy` | quantidade mínima e máxima, de quanto em quanto (`increment`), caixa fechada (`case_pack`) e se mistura SKUs |
+
+## O fluxo de uma ficha de produto
+
+A seleção é um objeto simples. Cada função recebe a seleção e devolve uma **nova**, sem alterar a anterior:
+
+```ts
+import { initialSelection, selectValue, toggleChoice, selectionProblems, toLines } from '@zeasy-co/sdk/selection';
+
+let selecao = initialSelection(product);
+
+const tamanho = product.axes[0];
+if (tamanho) selecao = selectValue(product, selecao, tamanho.id, tamanho.values[0].id);
+
+const molho = product.customization_groups[0];
+if (molho) selecao = toggleChoice(selecao, molho, molho.choices[0].id);
+
+const pendencias = selectionProblems(product, selecao);
+if (pendencias.length === 0) {
+  const linhas = toLines(product, selecao, 'Sem cebola');
+  const cotacao = await storefront.product.quote(product.id, linhas, {
+    catalogVersion: product.catalog_configuration_version,
+  });
+  console.log(cotacao.batch_total);
+}
+```
+
+`initialSelection` já marca os valores padrão do lojista. `selectionProblems` devolve frases prontas para mostrar ("Escolha Tamanho", "Molho: escolha 1 opção"); vazia, a seleção pode ir para a sacola. Para uma seção da tela específica, use `missingSections`.
+
+## Quatro cenários
+
+### Tamanho e adicionais obrigatórios
+
+`selectValue` troca o valor de um eixo e descarta escolhas que deixaram de existir. `isValueSelectable` diz se um valor ainda tem SKU vendável com o que já foi escolhido, para desabilitar o botão. `toggleChoice` liga e desliga uma opção de um grupo, respeitando `max_choices`.
+
+### Combo
+
+O combo está no SKU escolhido: `resolveSku(product, selecao.values)?.bundle?.slots`. Use `changeComponent` para escolher as partes e `slotHint` para o texto "Escolha 1 opção". `selectionProblems` e `toLines` já levam as partes (`components`) em conta.
+
+### Quantidades por sabor
+
+Quando um eixo é `quantity`, o comprador reparte unidades entre os valores. `changeAxisUnits` soma ou tira uma unidade, respeitando o teto de cada valor, o total e a quantidade de valores diferentes. `toLines` devolve **uma linha por sabor**, com os mesmos adicionais repetidos em cada uma.
+
+```ts
+import { changeAxisUnits, distributingAxis, initialSelection, toLines } from '@zeasy-co/sdk/selection';
+
+const sabores = distributingAxis(product);
+let caixa = initialSelection(product);
+
+if (sabores) {
+  caixa = changeAxisUnits(product, caixa, sabores.values[0].id, 1);
+  caixa = changeAxisUnits(product, caixa, sabores.values[1].id, 1);
+}
+
+console.log(toLines(product, caixa).map((linha) => linha.quantity));
+```
+
+### Venda por atacado
+
+A `sales_policy` define a regra de quantidade da linha. O módulo calcula o passo do botão +/− e para no máximo e no estoque:
+
+```ts
+import { minQuantity, nextQuantity, quantityProblem, quantityStep, resolveSku } from '@zeasy-co/sdk/selection';
+
+const sku = resolveSku(product, {});
+console.log(minQuantity(product), quantityStep(product));
+
+const proxima = nextQuantity(product, sku, 12, 1);
+console.log(proxima.quantity, proxima.atMax);
+console.log(quantityProblem(product, 7));
+```
+
+`nextQuantity` devolve `quantity: 0` quando o comprador diminui abaixo do mínimo: é o sinal para tirar o item. As faixas de preço por quantidade ficam em `activeTier(sku, quantidade)` e `nextTier(sku, quantidade)`, para avisar "leve 50 e pague menos".
+
+## Mostrar o que já está na sacola
+
+| Função | Para quê |
+|---|---|
+| `describeLines(product, linhas)` | texto das escolhas de uma configuração ainda fora da sacola |
+| `describeOrderLine(linha)` | texto de uma linha já gravada no pedido |
+| `lineFromOrderLine(linha)` | volta uma linha do pedido para `LineInput`, para editar |
+| `selectionFromLines(product, linhas)` | reconstrói a seleção a partir das linhas, para reabrir a ficha |
+| `sameConfiguration(a, b)` | duas linhas são a mesma configuração (só a quantidade muda) |
+
+## Produto simples
+
+`requiresConfiguration(product)` diz se a ficha precisa abrir. Se não, `quickLine(product)` devolve a linha de um toque, sem tela de escolha.
+
+## Próximo passo
+
+Sacola (seção correspondente).
 
 ---
 
@@ -803,8 +912,10 @@ Assinaturas exatas de tudo que o pacote exporta. Os nomes de tipo abreviados (po
 ### index.d.ts
 
 ```ts
-import { C as ChannelContext, P as ProductListOptions, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as Contact, d as CustomerProfile, A as AuthConfig, e as CodeSent, f as CodeDelivery, g as ProfileChanges, h as AddressPage, i as AddressInput, j as AddressBookEntry, S as SavedCard, k as LineBatch, M as MutationOptions, O as OrderDetail, l as OrderWarning, m as CartChanges, n as OrderMutation, o as LineDraft, D as DeliveryOptions, p as OrderAddressResult, q as AvailableCoupon, r as CustomerOperation, s as CustomerField, t as CustomerFieldsResult, F as FeedbackScore, u as FeedbackReason, v as ChargeOptions, w as PixCharge, x as CardChargeInput, y as CardCharge, z as PaymentStatusBody, E as ProblemCategory } from './payment-DlKPY0Sv.js';
-export { G as AddressType, H as Brand, I as BundleChoice, J as BundleSlot, K as BusinessAddress, N as BusinessHourRange, Q as CardHolderAddress, R as CatalogCategory, T as ContextBusiness, U as CustomerAddress, V as CustomizationChoice, W as CustomizationGroup, X as DeliveryOption, Y as DiscountInfo, Z as FulfillmentStatus, _ as InputMode, $ as Money, a0 as NewCardData, a1 as OrderLine, a2 as OrderPaymentMethod, a3 as OrderSummary, a4 as OrderType, a5 as PaymentDisclosure, a6 as PaymentDisclosureMethod, a7 as PaymentStatus, a8 as PickupLocation, a9 as ProductImage, aa as ProfileAddress, ab as SalesPolicy, ac as Sku, ad as VariantAxis, ae as ZeasyError, ag as ZeasyErrorInit, af as isZeasyError } from './payment-DlKPY0Sv.js';
+import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-CzKYQyF7.js';
+export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-CzKYQyF7.js';
+import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-LUCNE7Ud.js';
+export { Z as ZeasyError, f as ZeasyErrorInit, i as isZeasyError } from './errors-LUCNE7Ud.js';
 
 declare const SESSION_COOKIE = "store_token";
 interface AuthSession<TCustomer = unknown> {
@@ -1187,8 +1298,10 @@ export { type BffConfig, type BffHandler, createBff };
 ### browser.d.ts
 
 ```ts
-import { C as ChannelContext, P as ProductListOptions, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as Contact, d as CustomerProfile, A as AuthConfig, e as CodeSent, f as CodeDelivery, g as ProfileChanges, h as AddressPage, i as AddressInput, j as AddressBookEntry, S as SavedCard, k as LineBatch, M as MutationOptions, O as OrderDetail, l as OrderWarning, m as CartChanges, n as OrderMutation, o as LineDraft, D as DeliveryOptions, p as OrderAddressResult, q as AvailableCoupon, r as CustomerOperation, s as CustomerField, t as CustomerFieldsResult, F as FeedbackScore, u as FeedbackReason, v as ChargeOptions, w as PixCharge, x as CardChargeInput, y as CardCharge, z as PaymentStatusBody, E as ProblemCategory } from './payment-DlKPY0Sv.js';
-export { G as AddressType, H as Brand, I as BundleChoice, J as BundleSlot, K as BusinessAddress, N as BusinessHourRange, Q as CardHolderAddress, R as CatalogCategory, T as ContextBusiness, U as CustomerAddress, V as CustomizationChoice, W as CustomizationGroup, X as DeliveryOption, Y as DiscountInfo, Z as FulfillmentStatus, _ as InputMode, $ as Money, a0 as NewCardData, a1 as OrderLine, a2 as OrderPaymentMethod, a3 as OrderSummary, a4 as OrderType, a5 as PaymentDisclosure, a6 as PaymentDisclosureMethod, a7 as PaymentStatus, a8 as PickupLocation, a9 as ProductImage, aa as ProfileAddress, ab as SalesPolicy, ac as Sku, ad as VariantAxis, ae as ZeasyError, af as isZeasyError } from './payment-DlKPY0Sv.js';
+import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-LUCNE7Ud.js';
+export { Z as ZeasyError, i as isZeasyError } from './errors-LUCNE7Ud.js';
+import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-CzKYQyF7.js';
+export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-CzKYQyF7.js';
 
 interface BrowserStorefrontConfig {
     /** Onde o `createBff` está montado. Padrão `/api/zeasy`. */
@@ -1313,7 +1426,200 @@ type BrowserStorefront = ReturnType<typeof createBrowserStorefront>;
 export { AddressBookEntry, AddressInput, AuthConfig, AvailableCoupon, BatchQuote, type BrowserStorefront, type BrowserStorefrontConfig, CardCharge, CardChargeInput, CatalogItem, CatalogPage, ChannelContext, CustomerField, CustomerFieldsResult, CustomerOperation, CustomerProfile, DeliveryOptions, FeedbackReason, FeedbackScore, LineBatch, LineDraft, LineInput, OrderAddressResult, OrderDetail, OrderMutation, OrderWarning, PaymentStatusBody, PixCharge, ProblemCategory, SavedCard, createBrowserStorefront };
 ```
 
-### payment.d.ts
+### errors.d.ts
+
+```ts
+import { X as OrderType, e as AddressBookEntry } from './types-CzKYQyF7.js';
+
+interface ChargeOptions {
+    /** Obrigatória. Guarde-a por tentativa de pagamento e reenvie a mesma ao repetir: chave nova cobra de novo. */
+    idempotencyKey: string;
+}
+
+interface CartChanges {
+    order_type?: OrderType;
+    delivery_address_id?: number;
+    payment?: string;
+    pay_on_delivery?: boolean;
+    notes?: string;
+}
+interface MutationOptions {
+    /** Padrão: UUID novo. Reenvie a mesma chave para repetir a chamada sem duplicar. */
+    idempotencyKey?: string;
+}
+
+interface AddressPage {
+    pagination: {
+        count: number;
+        page: number;
+        pages: number;
+        page_size: number;
+        next: string | null;
+        previous: string | null;
+    };
+    results: AddressBookEntry[];
+}
+interface ProfileChanges {
+    name?: string;
+    email?: string;
+    wa_id?: string;
+    document?: string;
+}
+
+type Contact = {
+    email: string;
+    phone?: undefined;
+} | {
+    phone: string;
+    email?: undefined;
+};
+interface CodeSent {
+    success: true;
+    sent: boolean;
+    message: string;
+}
+type CodeDelivery = 'ok' | 'delivered' | 'failed';
+
+interface ProductListOptions {
+    search?: string;
+    isHighlight?: boolean;
+    page?: number;
+    /** Máximo de 100 por página. */
+    pageSize?: number;
+}
+
+interface ZeasyErrorInit {
+    code: string;
+    message: string;
+    status: number;
+    fieldPath?: string | null;
+    context?: Record<string, unknown>;
+    requestId?: string | null;
+}
+declare class ZeasyError extends Error {
+    readonly code: string;
+    readonly status: number;
+    readonly fieldPath: string | null;
+    readonly context: Record<string, unknown>;
+    readonly requestId: string | null;
+    constructor(init: ZeasyErrorInit);
+    /** Monta o erro a partir da resposta da API, no envelope `{error: {...}, request_id}` ou no formato antigo do DRF. */
+    static fromResponse(status: number, body: unknown, headerRequestId?: string | null): ZeasyError;
+    static network(cause: unknown): ZeasyError;
+}
+declare function isZeasyError(value: unknown): value is ZeasyError;
+
+export { type AddressPage as A, type Contact as C, type MutationOptions as M, type ProductListOptions as P, ZeasyError as Z, type CodeSent as a, type CodeDelivery as b, type ProfileChanges as c, type CartChanges as d, type ChargeOptions as e, type ZeasyErrorInit as f, isZeasyError as i };
+```
+
+### selection.d.ts
+
+```ts
+import { w as BundleSlot, J as CustomizationGroup, a3 as Sku, a4 as VariantAxis, b as CatalogItem, L as LineInput, U as OrderLine } from './types-CzKYQyF7.js';
+
+interface Selection {
+    values: Record<string, string>;
+    axisUnits: Record<string, number>;
+    quantity: number;
+    choiceUnits: Record<string, number>;
+    componentQuantities: Record<string, number>;
+}
+/** Opção que o comprador distribui em quantidades por valor (2 Abacaxi + 3 Morango); vira uma linha por valor. */
+declare function distributingAxis(product: CatalogItem): VariantAxis | undefined;
+declare function isSellable(sku: Sku): boolean;
+declare function sellableSkus(product: CatalogItem): Sku[];
+/** Menor quantidade que a política aceita: mínimo, caixa fechada ou 1. */
+declare function minQuantity(product: CatalogItem): number;
+/** Passo do +/-: caixa fechada, senão "de N em N", senão 1. */
+declare function quantityStep(product: CatalogItem): number;
+/** Próxima quantidade do +/-; abaixo do mínimo devolve 0 (tirar o item) e `atMax` avisa que bateu no teto. */
+declare function nextQuantity(product: CatalogItem, sku: Sku | undefined, current: number, delta: 1 | -1): {
+    quantity: number;
+    atMax: boolean;
+};
+/** Texto do primeiro limite de quantidade (mínimo, máximo, incremento, caixa fechada) que `quantity` não cumpre. */
+declare function quantityProblem(product: CatalogItem, quantity: number, label?: string): string | null;
+type PriceTier = Sku['price_tiers'][number];
+/** Faixa de preço por quantidade que vale para `quantity` (a de maior `min_quantity` atingida); a API faz o cálculo final. */
+declare function activeTier(sku: Sku, quantity: number): PriceTier | null;
+/** Próxima faixa de preço ainda não atingida, para avisar "leve N e pague menos". */
+declare function nextTier(sku: Sku, quantity: number): PriceTier | null;
+/** Teto de unidades de uma linha: o menor entre o estoque do SKU e o máximo da política de venda. */
+declare function maxQuantityFor(product: CatalogItem, sku: Sku | undefined): number | null;
+declare function clampQuantity(product: CatalogItem, value: number, sku: Sku | undefined): number;
+declare function initialSelection(product: CatalogItem): Selection;
+/** Recompõe a ficha inteira a partir das linhas de uma configuração (irmãs no eixo distribuído). */
+declare function selectionFromLines(product: CatalogItem, lines: LineInput[]): Selection;
+/** SKU da combinação escolhida; produto sem variação tem um SKU só. Com eixo distribuído, o SKU do primeiro valor alocado. */
+declare function resolveSku(product: CatalogItem, values: Record<string, string>, axisUnits?: Record<string, number>): Sku | undefined;
+/** Opções fixas (fora do eixo distribuído) que ainda não têm valor escolhido. */
+declare function pendingFixedAxes(product: CatalogItem, values: Record<string, string>): VariantAxis[];
+/** SKU que junta um valor do eixo distribuído com os valores já escolhidos nos demais eixos. */
+declare function resolveSkuForValue(product: CatalogItem, values: Record<string, string>, valueId: string): Sku | undefined;
+/** Valor escolhível quando existe SKU vendável com ele e com as demais escolhas já feitas. */
+declare function isValueSelectable(product: CatalogItem, values: Record<string, string>, axisId: string, valueId: string): boolean;
+declare function selectValue(product: CatalogItem, selection: Selection, axisId: string, valueId: string): Selection;
+declare function axisTotal(axis: VariantAxis, selection: Selection): number;
+declare function axisDistinct(axis: VariantAxis, selection: Selection): number;
+declare function canIncrementAxisValue(product: CatalogItem, selection: Selection, valueId: string): boolean;
+declare function changeAxisUnits(product: CatalogItem, selection: Selection, valueId: string, delta: number): Selection;
+/** Primeiro limite do eixo distribuído ainda não atendido, com a mensagem pro comprador. */
+declare function axisProblem(product: CatalogItem, selection: Selection): string | null;
+declare function axisHint(axis: VariantAxis): string;
+declare function groupDistinct(group: CustomizationGroup, selection: Selection): number;
+declare function groupUnits(group: CustomizationGroup, selection: Selection): number;
+declare function isGroupRequired(group: CustomizationGroup): boolean;
+declare function isPriceTierGroup(group: CustomizationGroup): boolean;
+declare function toggleChoice(selection: Selection, group: CustomizationGroup, choiceId: string): Selection;
+declare function canIncrementChoice(selection: Selection, group: CustomizationGroup, choiceId: string): boolean;
+declare function changeChoiceUnits(selection: Selection, group: CustomizationGroup, choiceId: string, delta: number): Selection;
+declare function isGroupFull(group: CustomizationGroup, selection: Selection): boolean;
+declare function slotCount(slot: BundleSlot, selection: Selection): number;
+declare function changeComponent(selection: Selection, slot: BundleSlot, choiceId: string, delta: number): Selection;
+declare function groupHint(group: CustomizationGroup): string;
+declare function slotHint(slot: BundleSlot): string;
+declare const axisSection: (axisId: string) => string;
+declare const slotSection: (slotId: string) => string;
+declare const groupSection: (groupId: string) => string;
+type OptionEntry = {
+    kind: 'slot';
+    slot: BundleSlot;
+} | {
+    kind: 'group';
+    group: CustomizationGroup;
+};
+/** Partes do combo e personalizações numa lista só, por `position`; empate: parte do combo antes; sem `position`, no fim na ordem original. */
+declare function orderedOptions(slots: BundleSlot[], groups: CustomizationGroup[]): OptionEntry[];
+/** Seções na ordem da ficha: variações, partes do combo e personalizações. */
+declare function sectionIds(product: CatalogItem, selection: Selection): string[];
+/** Seções que ainda impedem a compra, na ordem da ficha. */
+declare function missingSections(product: CatalogItem, selection: Selection): string[];
+declare function toLine(product: CatalogItem, selection: Selection, observation?: string): LineInput | null;
+/** Uma linha por valor alocado no eixo distribuído (personalização repetida em cada uma); sem ele, uma linha só. */
+declare function toLines(product: CatalogItem, selection: Selection, observation?: string): LineInput[];
+/** Produto que precisa abrir a ficha antes de ir para a sacola. */
+declare function requiresConfiguration(product: CatalogItem): boolean;
+declare function hasOptions(product: CatalogItem): boolean;
+/** Linha de um toque para produto que não pede escolha. */
+declare function quickLine(product: CatalogItem): LineInput | null;
+declare function lineFromOrderLine(line: OrderLine): LineInput;
+/** Mesma configuração (SKU, personalização, combo e observação), quantidade à parte. */
+declare function sameConfiguration(a: LineInput, b: LineInput): boolean;
+/** Texto da configuração de uma linha ainda na sacola, com os nomes do cardápio. */
+declare function describeLine(product: CatalogItem, line: LineInput): string[];
+/** Texto de uma configuração inteira na sacola: eixo distribuído vira "Sabor: 2x Abacaxi, 3x Morango". */
+declare function describeLines(product: CatalogItem, lines: LineInput[]): string[];
+/** Texto da configuração de uma linha gravada no pedido. */
+declare function describeOrderLine(line: OrderLine): string[];
+/** Tudo que ainda impede a compra, em frases para o comprador; vazio quando a seleção pode ir para a sacola. */
+declare function selectionProblems(product: CatalogItem, selection: Selection): string[];
+/** Unidades que a seleção vai pedir: soma do eixo distribuído ou a quantidade da linha. */
+declare function selectedQuantity(product: CatalogItem, selection: Selection): number;
+
+export { type OptionEntry, type Selection, activeTier, axisDistinct, axisHint, axisProblem, axisSection, axisTotal, canIncrementAxisValue, canIncrementChoice, changeAxisUnits, changeChoiceUnits, changeComponent, clampQuantity, describeLine, describeLines, describeOrderLine, distributingAxis, groupDistinct, groupHint, groupSection, groupUnits, hasOptions, initialSelection, isGroupFull, isGroupRequired, isPriceTierGroup, isSellable, isValueSelectable, lineFromOrderLine, maxQuantityFor, minQuantity, missingSections, nextQuantity, nextTier, orderedOptions, pendingFixedAxes, quantityProblem, quantityStep, quickLine, requiresConfiguration, resolveSku, resolveSkuForValue, sameConfiguration, sectionIds, selectValue, selectedQuantity, selectionFromLines, selectionProblems, sellableSkus, slotCount, slotHint, slotSection, toLine, toLines, toggleChoice };
+```
+
+### types.d.ts
 
 ```ts
 type Money = string;
@@ -1885,83 +2191,5 @@ interface CustomerFieldsResult {
 }
 type ProblemCategory = 'order' | 'payment' | 'catalog' | 'delivery' | 'other';
 
-interface ZeasyErrorInit {
-    code: string;
-    message: string;
-    status: number;
-    fieldPath?: string | null;
-    context?: Record<string, unknown>;
-    requestId?: string | null;
-}
-declare class ZeasyError extends Error {
-    readonly code: string;
-    readonly status: number;
-    readonly fieldPath: string | null;
-    readonly context: Record<string, unknown>;
-    readonly requestId: string | null;
-    constructor(init: ZeasyErrorInit);
-    /** Monta o erro a partir da resposta da API, no envelope `{error: {...}, request_id}` ou no formato antigo do DRF. */
-    static fromResponse(status: number, body: unknown, headerRequestId?: string | null): ZeasyError;
-    static network(cause: unknown): ZeasyError;
-}
-declare function isZeasyError(value: unknown): value is ZeasyError;
-
-interface ProductListOptions {
-    search?: string;
-    isHighlight?: boolean;
-    page?: number;
-    /** Máximo de 100 por página. */
-    pageSize?: number;
-}
-
-type Contact = {
-    email: string;
-    phone?: undefined;
-} | {
-    phone: string;
-    email?: undefined;
-};
-interface CodeSent {
-    success: true;
-    sent: boolean;
-    message: string;
-}
-type CodeDelivery = 'ok' | 'delivered' | 'failed';
-
-interface AddressPage {
-    pagination: {
-        count: number;
-        page: number;
-        pages: number;
-        page_size: number;
-        next: string | null;
-        previous: string | null;
-    };
-    results: AddressBookEntry[];
-}
-interface ProfileChanges {
-    name?: string;
-    email?: string;
-    wa_id?: string;
-    document?: string;
-}
-
-interface CartChanges {
-    order_type?: OrderType;
-    delivery_address_id?: number;
-    payment?: string;
-    pay_on_delivery?: boolean;
-    notes?: string;
-}
-interface MutationOptions {
-    /** Padrão: UUID novo. Reenvie a mesma chave para repetir a chamada sem duplicar. */
-    idempotencyKey?: string;
-}
-
-interface ChargeOptions {
-    /** Obrigatória. Guarde-a por tentativa de pagamento e reenvie a mesma ao repetir: chave nova cobra de novo. */
-    idempotencyKey: string;
-}
-
-export { type Money as $, type AuthConfig as A, type BatchQuote as B, type ChannelContext as C, type DeliveryOptions as D, type ProblemCategory as E, type FeedbackScore as F, type AddressType as G, type Brand as H, type BundleChoice as I, type BundleSlot as J, type BusinessAddress as K, type LineInput as L, type MutationOptions as M, type BusinessHourRange as N, type OrderDetail as O, type ProductListOptions as P, type CardHolderAddress as Q, type CatalogCategory as R, type SavedCard as S, type ContextBusiness as T, type CustomerAddress as U, type CustomizationChoice as V, type CustomizationGroup as W, type DeliveryOption as X, type DiscountInfo as Y, type FulfillmentStatus as Z, type InputMode as _, type CatalogPage as a, type NewCardData as a0, type OrderLine as a1, type OrderPaymentMethod as a2, type OrderSummary as a3, type OrderType as a4, type PaymentDisclosure as a5, type PaymentDisclosureMethod as a6, type PaymentStatus as a7, type PickupLocation as a8, type ProductImage as a9, type ProfileAddress as aa, type SalesPolicy as ab, type Sku as ac, type VariantAxis as ad, ZeasyError as ae, isZeasyError as af, type ZeasyErrorInit as ag, type CatalogItem as b, type Contact as c, type CustomerProfile as d, type CodeSent as e, type CodeDelivery as f, type ProfileChanges as g, type AddressPage as h, type AddressInput as i, type AddressBookEntry as j, type LineBatch as k, type OrderWarning as l, type CartChanges as m, type OrderMutation as n, type LineDraft as o, type OrderAddressResult as p, type AvailableCoupon as q, type CustomerOperation as r, type CustomerField as s, type CustomerFieldsResult as t, type FeedbackReason as u, type ChargeOptions as v, type PixCharge as w, type CardChargeInput as x, type CardCharge as y, type PaymentStatusBody as z };
+export type { PickupLocation as $, AuthConfig as A, BatchQuote as B, ChannelContext as C, DeliveryOptions as D, CatalogCategory as E, FeedbackScore as F, ContextBusiness as G, CustomerAddress as H, CustomizationChoice as I, CustomizationGroup as J, DeliveryOption as K, LineInput as L, DiscountInfo as M, FulfillmentStatus as N, OrderDetail as O, PixCharge as P, InputMode as Q, Money as R, SavedCard as S, NewCardData as T, OrderLine as U, OrderPaymentMethod as V, OrderSummary as W, OrderType as X, PaymentDisclosure as Y, PaymentDisclosureMethod as Z, PaymentStatus as _, CatalogPage as a, ProductImage as a0, ProfileAddress as a1, SalesPolicy as a2, Sku as a3, VariantAxis as a4, CatalogItem as b, CustomerProfile as c, AddressInput as d, AddressBookEntry as e, LineBatch as f, OrderWarning as g, OrderMutation as h, LineDraft as i, OrderAddressResult as j, AvailableCoupon as k, CustomerOperation as l, CustomerField as m, CustomerFieldsResult as n, FeedbackReason as o, CardChargeInput as p, CardCharge as q, PaymentStatusBody as r, ProblemCategory as s, AddressType as t, Brand as u, BundleChoice as v, BundleSlot as w, BusinessAddress as x, BusinessHourRange as y, CardHolderAddress as z };
 ```

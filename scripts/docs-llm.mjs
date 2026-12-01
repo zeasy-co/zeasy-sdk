@@ -13,7 +13,7 @@ const body = (path) =>
     .replace(/\[([^\]]+)\]\(\.\/[a-z-]+\.md\)/g, '$1 (seção correspondente)')
     .trim();
 
-const order = ['inicio', 'catalogo', 'login', 'sacola', 'entrega', 'cupom', 'pagamento', 'acompanhamento', 'bff', 'erros'];
+const order = ['inicio', 'catalogo', 'variacoes', 'login', 'sacola', 'entrega', 'cupom', 'pagamento', 'acompanhamento', 'bff', 'erros'];
 const version = JSON.parse(read('package.json')).version;
 
 const intro = `# Construir uma vitrine com o @zeasy-co/sdk (v${version})
