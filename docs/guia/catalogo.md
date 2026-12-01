@@ -11,6 +11,8 @@ O catálogo é público: não exige comprador logado. O que aparece é o que o l
 ## Listar
 
 ```ts
+// `search` ignora acento e caixa, aceita as palavras em qualquer ordem e
+// procura no nome, na categoria, na descrição e no código do produto.
 const pagina = await storefront.product.list({ search: 'burger', page: 1, pageSize: 50 });
 console.log(pagina.count, pagina.results.length);
 

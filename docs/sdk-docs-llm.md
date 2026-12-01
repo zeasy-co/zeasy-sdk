@@ -45,7 +45,7 @@ Você precisa de Node 22 ou superior e de três informações da Zeasy:
 | Chave de app | identifica o canal de venda da loja; segredo de servidor |
 | Slug da loja | identifica o lojista, por exemplo `minha-loja` |
 
-> **Atenção:** A credencial da API de Integração dá acesso à vitrine da loja: o lojista a gera no painel (Sistema, API) e marca os escopos `catalog:read`, `customers:write`, `orders:create` e `payments:write`. Ela aparece uma única vez, na criação. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
+> **Atenção:** A credencial da API de Integração é gerada pelo lojista no painel (Sistema, API), que marca os escopos que ela terá: `catalog:read` (ler o catálogo), `customers:write` (cadastrar e autenticar clientes), `orders:create` (criar pedidos) e `payments:write` (cobrar o pedido). Cada chamada exige o escopo da sua rota. Ela aparece uma única vez, na criação. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
 
 ## Instalar
 
@@ -106,6 +106,8 @@ O catálogo é público: não exige comprador logado. O que aparece é o que o l
 ## Listar
 
 ```ts
+// `search` ignora acento e caixa, aceita as palavras em qualquer ordem e
+// procura no nome, na categoria, na descrição e no código do produto.
 const pagina = await storefront.product.list({ search: 'burger', page: 1, pageSize: 50 });
 console.log(pagina.count, pagina.results.length);
 
@@ -855,7 +857,7 @@ Os mesmos códigos estão no objeto `errorCodes` do SDK, para você usar no cód
 |---|---|---|
 | `APP_IDENTITY_REQUIRED` | A API não recebeu uma credencial. | Confira `ZEASY_API_KEY`. É erro de configuração, não de comprador. |
 | `PARTNER_KEY_INVALID` | A credencial da API de Integração não existe ou foi revogada. | Gere outra no painel (Sistema, API) e atualize `ZEASY_API_KEY`. É erro de configuração. |
-| `PARTNER_SCOPE_DENIED` | A credencial não tem o escopo que esta chamada exige. | No painel, gere uma credencial com `catalog:read`, `customers:write`, `orders:create` e `payments:write`. |
+| `PARTNER_SCOPE_DENIED` | A credencial não tem o escopo que esta chamada exige. | No painel, gere uma credencial com o escopo que a chamada exige: `catalog:read`, `customers:write`, `orders:create` ou `payments:write`. |
 | `PARTNER_BUSINESS_MISMATCH` | A credencial pertence a outra loja. | Use a credencial gerada na loja de `businessSlug`. |
 | `CHANNEL_NOT_FOUND` | A loja não tem canal de venda ativo para esta chave. | Confira o slug e se o canal foi ativado. Mostre "loja indisponível". |
 | `CHANNEL_UNAVAILABLE` | A loja está pausada ou em manutenção. | Mostre `channel.maintenance_message` de `context.get()`; não ofereça compra. |

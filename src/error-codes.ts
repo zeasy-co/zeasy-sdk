@@ -11,7 +11,7 @@ const define = <T extends Record<string, ErrorCodeInfo>>(codes: T): T => codes;
 export const errorCodes = define({
   APP_IDENTITY_REQUIRED: { meaning: 'A API não recebeu uma credencial.', action: 'Confira `ZEASY_API_KEY`. É erro de configuração, não de comprador.' },
   PARTNER_KEY_INVALID: { meaning: 'A credencial da API de Integração não existe ou foi revogada.', action: 'Gere outra no painel (Sistema, API) e atualize `ZEASY_API_KEY`. É erro de configuração.' },
-  PARTNER_SCOPE_DENIED: { meaning: 'A credencial não tem o escopo que esta chamada exige.', action: 'No painel, gere uma credencial com `catalog:read`, `customers:write`, `orders:create` e `payments:write`.' },
+  PARTNER_SCOPE_DENIED: { meaning: 'A credencial não tem o escopo que esta chamada exige.', action: 'No painel, gere uma credencial com o escopo que a chamada exige: `catalog:read`, `customers:write`, `orders:create` ou `payments:write`.' },
   PARTNER_BUSINESS_MISMATCH: { meaning: 'A credencial pertence a outra loja.', action: 'Use a credencial gerada na loja de `businessSlug`.' },
   CHANNEL_NOT_FOUND: { meaning: 'A loja não tem canal de venda ativo para esta chave.', action: 'Confira o slug e se o canal foi ativado. Mostre "loja indisponível".' },
   CHANNEL_UNAVAILABLE: { meaning: 'A loja está pausada ou em manutenção.', action: 'Mostre `channel.maintenance_message` de `context.get()`; não ofereça compra.' },
