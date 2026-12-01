@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Adicionado
-- `npm run docs:llm`: gera `docs/vitrine-para-claude.md`, documento único com instruções, guias, erros e tipos, para a agência colar num assistente de código.
+- `npm run docs:llm`: gera e versiona `docs/vitrine-para-claude.md`, documento único com instruções, guias, erros e tipos, para a agência colar num assistente de código.
 
 ### Alterado
 - Guias de pagamento e entrega dizem quais valores de `payment_type` existem e que o tipo do pedido vem antes das opções de entrega.
