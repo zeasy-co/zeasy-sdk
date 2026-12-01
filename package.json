@@ -69,8 +69,9 @@
     "docs:reference": "typedoc",
     "docs:check": "node scripts/docs-check.mjs",
     "docs:sync": "node scripts/docs-sync.mjs",
-    "docs": "npm run build && npm run docs:erros && npm run docs:reference && npm run docs:check && npm run docs:sync",
-    "prepublishOnly": "npm run lint && npm test && npm run build"
+    "docs": "npm run build && npm run docs:erros && npm run docs:reference && npm run docs:check && npm run docs:llm && npm run docs:sync",
+    "prepublishOnly": "npm run lint && npm test && npm run build",
+    "docs:llm": "node scripts/docs-llm.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
