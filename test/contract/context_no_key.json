@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/sales-channel/context/?business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "APP_IDENTITY_REQUIRED",
+      "message": "Aplicativo não identificado.",
+      "field_path": null,
+      "context": {}
+    },
+    "request_id": "2dbc82ba-2df7-4431-932f-ecee2a155e7c"
+  }
+}

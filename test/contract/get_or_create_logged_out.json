@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/ordering/orders/get-or-create/",
+    "body": {
+      "business_slug": "zeasy-burger"
+    }
+  },
+  "status": 401,
+  "body": {
+    "error": {
+      "code": "CUSTOMER_AUTH_REQUIRED",
+      "message": "Autenticação de cliente obrigatória",
+      "field_path": null,
+      "context": {}
+    },
+    "request_id": "847ad57b-6608-47ca-9cb5-4e41fca955f3"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ordering/orders/ZEA000003/requirements/?operation=start_online_payment&business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "operation": "start_online_payment",
+      "missing_fields": [
+        "phone",
+        "document"
+      ]
+    }
+  }
+}

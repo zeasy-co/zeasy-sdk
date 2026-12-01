@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/ordering/orders/ZEA000003/pix/",
+    "body": null
+  },
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "PIX_UNAVAILABLE",
+      "message": "Nenhuma conta de pagamento ativa para 'Zeasy Burger & Co.'",
+      "field_path": null,
+      "context": {
+        "manual_fallback": true
+      }
+    },
+    "request_id": "cb122949-597f-465a-bc5a-0e81b10f2ac5"
+  }
+}

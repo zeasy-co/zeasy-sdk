@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/store/auth/login/send-otp/",
+    "body": {
+      "business_slug": "zeasy-burger",
+      "email": "cliente@loja-exemplo.test"
+    }
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "sent": false,
+    "message": "Código gerado (canal indisponível no momento)"
+  }
+}

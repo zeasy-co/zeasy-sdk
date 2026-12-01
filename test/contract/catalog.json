@@ -1,0 +1,1506 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ordering/catalog/?business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "count": 11,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "id": "bd920083-4ed5-49c5-9e5c-5d61d46af74d",
+          "name": "Smash Master Clássico",
+          "description": "Blend 100g prensado com crostinha crocante, queijo cheddar inglês, picles artesanal e molho da casa.",
+          "slug": "smash-master-classico",
+          "brand": null,
+          "category": {
+            "id": "491bd4c2-5e40-429b-b8f0-e030f360652f",
+            "name": "Smash & Artesanais",
+            "slug": "smash-artesanais",
+            "order": 1
+          },
+          "is_highlight": true,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/bd9200834ed549c59e5c5d61d46af74d_0.jpg",
+          "images": [
+            {
+              "id": "ebdc6621-00b3-4cee-9ab9-fa902fa1dde6",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/bd9200834ed549c59e5c5d61d46af74d_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Smash Master Clássico"
+            }
+          ],
+          "available": true,
+          "price": "27.90",
+          "compare_at_price": "32.00",
+          "is_from_price": false,
+          "axes": [],
+          "skus": [
+            {
+              "id": "d8bdc067-110a-49a8-a7e7-0879365096a1",
+              "code": "BURGER-01",
+              "values": [],
+              "variant_values": {},
+              "price": "27.90",
+              "compare_at_price": "32.00",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "27.90"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": null
+            }
+          ],
+          "customization_groups": [
+            {
+              "id": "c198988f-767e-4472-97fe-1bda6bce73a6",
+              "name": "Ponto da carne",
+              "position": 0,
+              "input_mode": "single",
+              "min_choices": 1,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "e4f9599c-5190-4801-9444-dd0c703c945f",
+                  "name": "Mal passado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "e9624dc0-87b6-4aa6-8463-e794fa4e4c84",
+                  "name": "Ao ponto",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "b3c61dc6-dde1-407b-bb69-c922aef18c08",
+                  "name": "Bem passado",
+                  "description": "",
+                  "price": "0.00"
+                }
+              ]
+            },
+            {
+              "id": "cfee352a-e845-4a3b-9fca-b6d90d8c29f5",
+              "name": "Pão",
+              "position": 1,
+              "input_mode": "single",
+              "min_choices": 1,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "509957b4-e9b3-4179-8eee-ee227a74d8fe",
+                  "name": "Brioche amanteigado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "cb91d021-b10e-4a95-8dd8-2046b397ccdf",
+                  "name": "Pão australiano com mel negro",
+                  "description": "",
+                  "price": "2.50"
+                },
+                {
+                  "id": "4f412d18-4359-4337-b584-6045031bc181",
+                  "name": "Pão low carb de sementes",
+                  "description": "",
+                  "price": "4.00"
+                }
+              ]
+            },
+            {
+              "id": "de97a62b-fd8c-46fc-bb3c-25f604b7fe65",
+              "name": "Adicionais",
+              "position": 2,
+              "input_mode": "multiple",
+              "min_choices": 0,
+              "max_choices": 3,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": false,
+              "choices": [
+                {
+                  "id": "7276d9c0-3473-4389-a3d7-15543ef54571",
+                  "name": "Bacon artesanal caramelizado",
+                  "description": "",
+                  "price": "5.50"
+                },
+                {
+                  "id": "1d142ec8-cf22-4c93-b9e4-db277f6d2526",
+                  "name": "Cheddar inglês extra",
+                  "description": "",
+                  "price": "4.00"
+                },
+                {
+                  "id": "79c67c71-e99a-4a59-8bce-f46525079d24",
+                  "name": "Carne angus extra 100g",
+                  "description": "",
+                  "price": "8.00"
+                }
+              ]
+            },
+            {
+              "id": "ffa9de2f-3ba4-47f1-8b0a-921be377dbfd",
+              "name": "Aceita cebola chapeada?",
+              "position": 3,
+              "input_mode": "single",
+              "min_choices": 1,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "293b45e2-d3a2-497a-9de9-f51a5bc15692",
+                  "name": "Sim",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "8b22220a-9949-4343-b229-2899f5f1e565",
+                  "name": "Não",
+                  "description": "",
+                  "price": "0.00"
+                }
+              ]
+            },
+            {
+              "id": "0f9ad601-d76d-496b-a47b-27d8cadcb0f4",
+              "name": "Molho extra (60ml)",
+              "position": 4,
+              "input_mode": "quantity",
+              "min_choices": 0,
+              "max_choices": null,
+              "min_units": 0,
+              "max_units": 3,
+              "max_units_per_choice": 2,
+              "is_required": false,
+              "choices": [
+                {
+                  "id": "ed02e18d-862b-4107-b408-4dbe898bea6c",
+                  "name": "Molho da casa",
+                  "description": "",
+                  "price": "3.50"
+                },
+                {
+                  "id": "3e5d86fb-ea82-4a56-b75d-dc215227036c",
+                  "name": "Barbecue defumado",
+                  "description": "",
+                  "price": "3.50"
+                },
+                {
+                  "id": "925c9123-ea84-446f-a7da-c3cea75c6d98",
+                  "name": "Aioli de alho",
+                  "description": "",
+                  "price": "3.50"
+                }
+              ]
+            }
+          ],
+          "sales_policy": null
+        },
+        {
+          "id": "42ecce0c-169c-4000-bf27-2736a743317f",
+          "name": "Gorgon Honey Angus",
+          "description": "180g no ponto da sua escolha, creme de gorgonzola dolce, redução de mel de flor de laranjeira e cebola crispy.",
+          "slug": "gorgon-honey-angus",
+          "brand": null,
+          "category": {
+            "id": "491bd4c2-5e40-429b-b8f0-e030f360652f",
+            "name": "Smash & Artesanais",
+            "slug": "smash-artesanais",
+            "order": 1
+          },
+          "is_highlight": true,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/42ecce0c169c4000bf272736a743317f_0.jpg",
+          "images": [
+            {
+              "id": "3dd7d125-ab75-4cb6-9e73-73ad42ea34b7",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/42ecce0c169c4000bf272736a743317f_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Gorgon Honey Angus"
+            }
+          ],
+          "available": true,
+          "price": "36.50",
+          "compare_at_price": "42.00",
+          "is_from_price": false,
+          "axes": [],
+          "skus": [
+            {
+              "id": "7cbb786a-30de-4cb1-85e4-7a418e50f16f",
+              "code": "BURGER-02",
+              "values": [],
+              "variant_values": {},
+              "price": "36.50",
+              "compare_at_price": "42.00",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "36.50"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": null
+            }
+          ],
+          "customization_groups": [
+            {
+              "id": "a93a4238-c6fe-45e3-96cc-50ccf4488eb7",
+              "name": "Ponto da carne",
+              "position": 0,
+              "input_mode": "single",
+              "min_choices": 1,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "ee606923-3213-406f-929b-2f6132c78658",
+                  "name": "Mal passado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "ae0194d0-6521-493e-8cba-32a22f9d5873",
+                  "name": "Ao ponto",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "67673f6b-a004-412d-bc6c-408ef5700745",
+                  "name": "Bem passado",
+                  "description": "",
+                  "price": "0.00"
+                }
+              ]
+            },
+            {
+              "id": "cb5a479b-5751-4779-bd03-917f70c005dd",
+              "name": "Pão",
+              "position": 1,
+              "input_mode": "single",
+              "min_choices": 1,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "c7b0285d-dcbc-4dcb-9af2-23715925376c",
+                  "name": "Brioche amanteigado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "9c8dae8d-b5c9-4780-9900-cfd689509fdd",
+                  "name": "Pão australiano com mel negro",
+                  "description": "",
+                  "price": "2.50"
+                },
+                {
+                  "id": "9136ce22-2bb4-4c3b-9f2f-fcca479ccf2f",
+                  "name": "Pão low carb de sementes",
+                  "description": "",
+                  "price": "4.00"
+                }
+              ]
+            },
+            {
+              "id": "653ec159-039e-4dda-b414-0d284dfc641c",
+              "name": "Adicionais",
+              "position": 2,
+              "input_mode": "multiple",
+              "min_choices": 0,
+              "max_choices": 3,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": false,
+              "choices": [
+                {
+                  "id": "9e42b540-0e1b-4be7-97ef-93d92a74053d",
+                  "name": "Bacon artesanal caramelizado",
+                  "description": "",
+                  "price": "5.50"
+                },
+                {
+                  "id": "6c2a55d8-73e6-4bbd-a638-9a162805718d",
+                  "name": "Cheddar inglês extra",
+                  "description": "",
+                  "price": "4.00"
+                },
+                {
+                  "id": "63269a39-84d7-4df7-a8b4-2826c258b398",
+                  "name": "Carne angus extra 100g",
+                  "description": "",
+                  "price": "8.00"
+                }
+              ]
+            }
+          ],
+          "sales_policy": null
+        },
+        {
+          "id": "5b1df5f8-161b-45d2-9a7f-dcedf50e77ab",
+          "name": "Crispy Caipira Supreme",
+          "description": "Sobrecoxa desossada empanada na farinha panko temperada, salada coleslaw e maionese artesanal de limão siciliano.",
+          "slug": "crispy-caipira-supreme",
+          "brand": null,
+          "category": {
+            "id": "491bd4c2-5e40-429b-b8f0-e030f360652f",
+            "name": "Smash & Artesanais",
+            "slug": "smash-artesanais",
+            "order": 1
+          },
+          "is_highlight": false,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/5b1df5f8161b45d29a7fdcedf50e77ab_0.jpg",
+          "images": [
+            {
+              "id": "3a24b7d3-17d7-45b5-9cc0-815aec8a5966",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/5b1df5f8161b45d29a7fdcedf50e77ab_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Crispy Caipira Supreme"
+            }
+          ],
+          "available": true,
+          "price": "29.90",
+          "compare_at_price": "35.00",
+          "is_from_price": false,
+          "axes": [],
+          "skus": [
+            {
+              "id": "8029e444-39dd-4246-ae3b-c4ac10d1cdb0",
+              "code": "BURGER-03",
+              "values": [],
+              "variant_values": {},
+              "price": "29.90",
+              "compare_at_price": "35.00",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "29.90"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": null
+            }
+          ],
+          "customization_groups": [
+            {
+              "id": "305a60ea-9163-45d2-80d8-9dbfebcad2fe",
+              "name": "Pão",
+              "position": 0,
+              "input_mode": "single",
+              "min_choices": 1,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "1eb85b12-6f57-4779-9b42-059ac34fdcb2",
+                  "name": "Brioche amanteigado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "4fdf121c-feac-460b-8820-a0905e5d5ae5",
+                  "name": "Pão australiano com mel negro",
+                  "description": "",
+                  "price": "2.50"
+                },
+                {
+                  "id": "b09ee5ba-2bf4-4ee8-b778-b19b31b7c9a9",
+                  "name": "Pão low carb de sementes",
+                  "description": "",
+                  "price": "4.00"
+                }
+              ]
+            },
+            {
+              "id": "c1ee0a51-9d47-4e3c-9986-817466605dea",
+              "name": "Adicionais",
+              "position": 1,
+              "input_mode": "multiple",
+              "min_choices": 0,
+              "max_choices": 3,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": false,
+              "choices": [
+                {
+                  "id": "dff187b1-9eed-4c28-a674-6a0df69cef9a",
+                  "name": "Bacon artesanal caramelizado",
+                  "description": "",
+                  "price": "5.50"
+                },
+                {
+                  "id": "9e73aad0-8422-447b-b3bd-c47ba2f49533",
+                  "name": "Cheddar inglês extra",
+                  "description": "",
+                  "price": "4.00"
+                },
+                {
+                  "id": "77f98dd2-1643-4b6a-bfaa-26ca9fe3ad5e",
+                  "name": "Carne angus extra 100g",
+                  "description": "",
+                  "price": "8.00"
+                }
+              ]
+            }
+          ],
+          "sales_policy": null
+        },
+        {
+          "id": "dcfa8b67-be9e-44d8-bb9c-7409460e9f06",
+          "name": "Veggie Green Power",
+          "description": "Hambúrguer artesanal de grão-de-bico com especiarias, queijo prato vegetal, rúcula e vinagrete de manga.",
+          "slug": "veggie-green-power",
+          "brand": null,
+          "category": {
+            "id": "491bd4c2-5e40-429b-b8f0-e030f360652f",
+            "name": "Smash & Artesanais",
+            "slug": "smash-artesanais",
+            "order": 1
+          },
+          "is_highlight": false,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/dcfa8b67be9e44d8bb9c7409460e9f06_0.jpg",
+          "images": [
+            {
+              "id": "14993cf5-cdbb-441e-ab70-d7d28e9b9603",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/dcfa8b67be9e44d8bb9c7409460e9f06_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Veggie Green Power"
+            }
+          ],
+          "available": true,
+          "price": "31.50",
+          "compare_at_price": "36.00",
+          "is_from_price": false,
+          "axes": [],
+          "skus": [
+            {
+              "id": "bd5cf463-9522-444a-8945-0439cc92db0d",
+              "code": "BURGER-04",
+              "values": [],
+              "variant_values": {},
+              "price": "31.50",
+              "compare_at_price": "36.00",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "31.50"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": null
+            }
+          ],
+          "customization_groups": [
+            {
+              "id": "01e6a6dc-d4a9-412b-99a9-cac6aa2ee1f5",
+              "name": "Pão",
+              "position": 0,
+              "input_mode": "single",
+              "min_choices": 1,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "94ad9add-7070-40b8-81e5-fa4086efc95c",
+                  "name": "Brioche amanteigado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "0282e005-c295-46a8-bc33-d60bc02ceb7d",
+                  "name": "Pão australiano com mel negro",
+                  "description": "",
+                  "price": "2.50"
+                },
+                {
+                  "id": "ccf3c309-eece-4ea7-a7c1-e0536fdf28f7",
+                  "name": "Pão low carb de sementes",
+                  "description": "",
+                  "price": "4.00"
+                }
+              ]
+            },
+            {
+              "id": "96f44f0f-1192-4a9d-96c3-78c7d3175216",
+              "name": "Adicionais",
+              "position": 1,
+              "input_mode": "multiple",
+              "min_choices": 0,
+              "max_choices": 3,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": false,
+              "choices": [
+                {
+                  "id": "628571a8-56da-4128-99fb-fde775df8808",
+                  "name": "Bacon artesanal caramelizado",
+                  "description": "",
+                  "price": "5.50"
+                },
+                {
+                  "id": "6a9d6930-5441-4056-a20f-9f77b269ce2d",
+                  "name": "Cheddar inglês extra",
+                  "description": "",
+                  "price": "4.00"
+                },
+                {
+                  "id": "1f041f41-2b71-4c5c-9bf2-3e8cfbc36d22",
+                  "name": "Carne angus extra 100g",
+                  "description": "",
+                  "price": "8.00"
+                }
+              ]
+            }
+          ],
+          "sales_policy": null
+        },
+        {
+          "id": "4a0d6ddc-9b92-4278-bcdb-c022c26c8cfe",
+          "name": "Monte seu combo",
+          "description": "Escolha o lanche, a porção e a bebida. Tudo junto sai mais barato que separado.",
+          "slug": "monte-seu-combo",
+          "brand": null,
+          "category": {
+            "id": "8a45c007-a765-4584-a6ad-99c22b49ba5f",
+            "name": "Combos & Duplas",
+            "slug": "combos-duplas",
+            "order": 2
+          },
+          "is_highlight": true,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/4a0d6ddc9b924278bcdbc022c26c8cfe_0.jpg",
+          "images": [
+            {
+              "id": "3563fba0-dd71-4515-a61d-18a8963749ce",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/4a0d6ddc9b924278bcdbc022c26c8cfe_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Monte seu combo"
+            }
+          ],
+          "available": true,
+          "price": "44.90",
+          "compare_at_price": "56.90",
+          "is_from_price": false,
+          "axes": [],
+          "skus": [
+            {
+              "id": "87cab14c-a86b-4699-b283-bb820d8d9d42",
+              "code": "BURGER-COMBO",
+              "values": [],
+              "variant_values": {},
+              "price": "44.90",
+              "compare_at_price": "56.90",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "44.90"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": {
+                "inventory_policy": "components_only",
+                "slots": [
+                  {
+                    "id": "bf9daec5-1482-42c0-8e64-3cfa14482f0b",
+                    "name": "Lanche",
+                    "position": 0,
+                    "min_choices": 1,
+                    "max_choices": 1,
+                    "is_required": true,
+                    "choices": [
+                      {
+                        "id": "0974ea42-6818-4589-bb20-0ec2b0900cf7",
+                        "component_sku_id": "d8bdc067-110a-49a8-a7e7-0879365096a1",
+                        "name": "Smash Master Clássico",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "0.00",
+                        "available": true
+                      },
+                      {
+                        "id": "a26b025f-60aa-424e-8c9c-27ebe2999851",
+                        "component_sku_id": "7cbb786a-30de-4cb1-85e4-7a418e50f16f",
+                        "name": "Gorgon Honey Angus",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "3.00",
+                        "available": true
+                      },
+                      {
+                        "id": "d2fa8d98-4c46-4f25-a25f-a407fb29e089",
+                        "component_sku_id": "8029e444-39dd-4246-ae3b-c4ac10d1cdb0",
+                        "name": "Crispy Caipira Supreme",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "0.00",
+                        "available": true
+                      },
+                      {
+                        "id": "076c7e63-0e70-47b1-ab7a-ea8d61ccc0e2",
+                        "component_sku_id": "bd5cf463-9522-444a-8945-0439cc92db0d",
+                        "name": "Veggie Green Power",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "0.00",
+                        "available": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "47e04224-b4f6-4cce-ae32-98767985f5e7",
+                    "name": "Porção",
+                    "position": 1,
+                    "min_choices": 1,
+                    "max_choices": 1,
+                    "is_required": true,
+                    "choices": [
+                      {
+                        "id": "60063777-e04f-4740-81ec-70383ba42b23",
+                        "component_sku_id": "57287c43-9501-4566-9bca-0ca2fcd1aad0",
+                        "name": "Rústicas ao Alecrim (Individual)",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "0.00",
+                        "available": true
+                      },
+                      {
+                        "id": "16b2d395-053d-4f4a-94e9-045b4aa22e43",
+                        "component_sku_id": "8936cab1-dca6-4842-aae5-012dbbb007b0",
+                        "name": "Fritas Rústicas ao Alecrim",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "2.00",
+                        "available": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "57f3f63d-6bd5-4e7b-8e28-0d9c0c506467",
+                    "name": "Bebida",
+                    "position": 2,
+                    "min_choices": 1,
+                    "max_choices": 1,
+                    "is_required": true,
+                    "choices": [
+                      {
+                        "id": "a85dbb1c-6e78-4586-844e-59336cf3a7c5",
+                        "component_sku_id": "3dbdef09-4d28-401a-a696-8a5981a39479",
+                        "name": "Refrigerante lata 350ml Coca-Cola",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "0.00",
+                        "available": true
+                      },
+                      {
+                        "id": "a6c8d8a0-7c4b-4a8a-b0ce-dae3bb473177",
+                        "component_sku_id": "a327afa3-f99e-43d6-9031-3ab1ccee2934",
+                        "name": "Refrigerante lata 350ml Coca-Cola Zero",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "2.00",
+                        "available": true
+                      },
+                      {
+                        "id": "c4353283-df24-4094-81f4-71a84871d71e",
+                        "component_sku_id": "ae52466f-1bcb-49db-87b9-a4f49ea7d7db",
+                        "name": "Refrigerante lata 350ml Guaraná Antarctica",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "0.00",
+                        "available": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "customization_groups": [
+            {
+              "id": "79b11283-4362-4ac8-b9ee-c8f873b242f6",
+              "name": "Ponto da carne",
+              "position": 3,
+              "input_mode": "single",
+              "min_choices": 1,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "4adb1f93-9841-455f-a0b9-a22e787824fa",
+                  "name": "Mal passado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "4bd51e73-4bbc-4a36-9c02-456f709205ed",
+                  "name": "Ao ponto",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "e0cd70fa-7ee7-4e3b-bcea-3a5b6c2d5c81",
+                  "name": "Bem passado",
+                  "description": "",
+                  "price": "0.00"
+                }
+              ]
+            },
+            {
+              "id": "b506eb58-251f-47f4-a3e4-1423f2bcdb11",
+              "name": "Molho extra (60ml)",
+              "position": 4,
+              "input_mode": "quantity",
+              "min_choices": 0,
+              "max_choices": null,
+              "min_units": 0,
+              "max_units": 3,
+              "max_units_per_choice": 2,
+              "is_required": false,
+              "choices": [
+                {
+                  "id": "de37c213-c98d-4ff4-9194-e3e13531265c",
+                  "name": "Molho da casa",
+                  "description": "",
+                  "price": "3.50"
+                },
+                {
+                  "id": "e30e6404-e2bf-4d35-927f-9bc924f06812",
+                  "name": "Barbecue defumado",
+                  "description": "",
+                  "price": "3.50"
+                },
+                {
+                  "id": "e239b366-1ff9-4a3d-a0b6-259bb92393fe",
+                  "name": "Aioli de alho",
+                  "description": "",
+                  "price": "3.50"
+                }
+              ]
+            }
+          ],
+          "sales_policy": null
+        },
+        {
+          "id": "5bf5c9f8-cf1c-48dd-bee7-c3a3322983ba",
+          "name": "Smash Monster Duo + Refri",
+          "description": "Dois burgers smash 120g com queijo prato duplo, maionese defumada no brioche, fritas sequinhas e bebida 350ml.",
+          "slug": "smash-monster-duo-refri",
+          "brand": null,
+          "category": {
+            "id": "8a45c007-a765-4584-a6ad-99c22b49ba5f",
+            "name": "Combos & Duplas",
+            "slug": "combos-duplas",
+            "order": 2
+          },
+          "is_highlight": false,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/5bf5c9f8cf1c48ddbee7c3a3322983ba_0.jpg",
+          "images": [
+            {
+              "id": "57cdd380-ceb2-40b9-8732-b906bc53d0e6",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/5bf5c9f8cf1c48ddbee7c3a3322983ba_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Smash Monster Duo + Refri"
+            }
+          ],
+          "available": true,
+          "price": "42.90",
+          "compare_at_price": "54.90",
+          "is_from_price": false,
+          "axes": [],
+          "skus": [
+            {
+              "id": "225101dc-6d55-47ae-96fd-67d2e5c54a1a",
+              "code": "BURGER-DUO",
+              "values": [],
+              "variant_values": {},
+              "price": "42.90",
+              "compare_at_price": "54.90",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "42.90"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": {
+                "inventory_policy": "parent_and_components",
+                "slots": [
+                  {
+                    "id": "2b95c444-a646-44be-b1c1-cc220f5d8922",
+                    "name": "Bebida",
+                    "position": 0,
+                    "min_choices": 1,
+                    "max_choices": 1,
+                    "is_required": true,
+                    "choices": [
+                      {
+                        "id": "25d90cbf-ce1a-446c-9f5e-a9878b666ca9",
+                        "component_sku_id": "3dbdef09-4d28-401a-a696-8a5981a39479",
+                        "name": "Refrigerante lata 350ml Coca-Cola",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "0.00",
+                        "available": true
+                      },
+                      {
+                        "id": "c3fe7925-2060-44f1-af44-4a895af112c3",
+                        "component_sku_id": "a327afa3-f99e-43d6-9031-3ab1ccee2934",
+                        "name": "Refrigerante lata 350ml Coca-Cola Zero",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "0.00",
+                        "available": true
+                      },
+                      {
+                        "id": "150f5970-e817-4692-8f04-2917a2882cd4",
+                        "component_sku_id": "ae52466f-1bcb-49db-87b9-a4f49ea7d7db",
+                        "name": "Refrigerante lata 350ml Guaraná Antarctica",
+                        "quantity_per_bundle_unit": 1,
+                        "price": "0.00",
+                        "available": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "customization_groups": [
+            {
+              "id": "dc9974fd-a4a9-4890-8f97-c39a3ecf174e",
+              "name": "Ponto da carne",
+              "position": 1,
+              "input_mode": "single",
+              "min_choices": 1,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "e7e61928-80d8-4260-b662-065182cd313f",
+                  "name": "Mal passado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "e0cdeb6a-ed8a-41f0-9e83-58093b2abcec",
+                  "name": "Ao ponto",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "989944df-9ea8-4c45-a4f1-3e12bf637e1d",
+                  "name": "Bem passado",
+                  "description": "",
+                  "price": "0.00"
+                }
+              ]
+            }
+          ],
+          "sales_policy": null
+        },
+        {
+          "id": "31bc3dab-b2d1-4525-827d-c5339293be14",
+          "name": "Pizza Duo / Meio a Meio",
+          "description": "Escolha 2 sabores artesanais com fermentação natural de 48h e borda alta aerada.",
+          "slug": "pizza-duo-meio-a-meio",
+          "brand": null,
+          "category": {
+            "id": "8a45c007-a765-4584-a6ad-99c22b49ba5f",
+            "name": "Combos & Duplas",
+            "slug": "combos-duplas",
+            "order": 2
+          },
+          "is_highlight": false,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/31bc3dabb2d14525827dc5339293be14_0.jpg",
+          "images": [
+            {
+              "id": "bc313d95-3338-4ac1-ab0b-c882018430a3",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/31bc3dabb2d14525827dc5339293be14_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Pizza Duo / Meio a Meio"
+            }
+          ],
+          "available": true,
+          "price": "52.00",
+          "compare_at_price": "59.90",
+          "is_from_price": false,
+          "axes": [],
+          "skus": [
+            {
+              "id": "80017970-6528-4ff5-8a1f-c07f2eedcac0",
+              "code": "BURGER-PIZZA-DUO",
+              "values": [],
+              "variant_values": {},
+              "price": "52.00",
+              "compare_at_price": "59.90",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "52.00"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": null
+            }
+          ],
+          "customization_groups": [
+            {
+              "id": "67daddbc-9924-44f1-ab7d-8a49eff8310a",
+              "name": "Sabores",
+              "position": 0,
+              "input_mode": "multiple",
+              "min_choices": 1,
+              "max_choices": 2,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": true,
+              "choices": [
+                {
+                  "id": "2e003c69-f5a6-4b24-989b-2af55c828c7e",
+                  "name": "Margherita",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "13f192d6-e1c8-40b0-8ed4-d9ad5955191f",
+                  "name": "Calabresa com cebola roxa",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "45d1c2ba-7bd0-49f4-8724-870cb614584a",
+                  "name": "Portuguesa",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "b0e12995-8e3e-4bcb-b0fe-ad7ee089b9d7",
+                  "name": "Quatro queijos da Canastra",
+                  "description": "",
+                  "price": "5.00"
+                }
+              ]
+            },
+            {
+              "id": "00e47410-e661-4ec9-abb0-6a9044478038",
+              "name": "Borda",
+              "position": 1,
+              "input_mode": "single",
+              "min_choices": 0,
+              "max_choices": 1,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": false,
+              "choices": [
+                {
+                  "id": "522a9d77-01a6-47c9-84e3-e20778b64e64",
+                  "name": "Borda de catupiry",
+                  "description": "",
+                  "price": "8.00"
+                },
+                {
+                  "id": "5f9f9027-8f00-496e-aeac-042defb4d768",
+                  "name": "Borda de cheddar",
+                  "description": "",
+                  "price": "8.00"
+                }
+              ]
+            }
+          ],
+          "sales_policy": null
+        },
+        {
+          "id": "3a98a033-7264-4f64-89ab-54a044b430c9",
+          "name": "Fritas Rústicas ao Alecrim",
+          "description": "Batatas cortadas à mão com casca, alecrim fresco frito, lascas de parmesão e alho confit.",
+          "slug": "fritas-rusticas-ao-alecrim",
+          "brand": null,
+          "category": {
+            "id": "c548cc30-1ac6-4fef-b8e2-fccf214dc9cd",
+            "name": "Porções & Fritas",
+            "slug": "porcoes-fritas",
+            "order": 3
+          },
+          "is_highlight": false,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/3a98a03372644f6489ab54a044b430c9_0.jpg",
+          "images": [
+            {
+              "id": "63c68d43-0cc8-44df-be16-abb802c6adf7",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/3a98a03372644f6489ab54a044b430c9_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Fritas Rústicas ao Alecrim"
+            }
+          ],
+          "available": true,
+          "price": "21.00",
+          "compare_at_price": "24.50",
+          "is_from_price": false,
+          "axes": [],
+          "skus": [
+            {
+              "id": "8936cab1-dca6-4842-aae5-012dbbb007b0",
+              "code": "BURGER-FRITAS-G",
+              "values": [],
+              "variant_values": {},
+              "price": "21.00",
+              "compare_at_price": "24.50",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "21.00"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": null
+            }
+          ],
+          "customization_groups": [
+            {
+              "id": "d9c1da7c-8e14-4b78-b977-e3121d463077",
+              "name": "Molhos",
+              "position": 0,
+              "input_mode": "multiple",
+              "min_choices": 0,
+              "max_choices": 2,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": false,
+              "choices": [
+                {
+                  "id": "91fd796a-febd-48a3-ad44-d8723ad76649",
+                  "name": "Aioli da casa",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "bb4d1b57-a6bd-46ee-8690-a0242a727273",
+                  "name": "Barbecue defumado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "ce571dc2-69dd-469a-ac4f-c2731afb83b2",
+                  "name": "Cheddar cremoso",
+                  "description": "",
+                  "price": "3.00"
+                }
+              ]
+            }
+          ],
+          "sales_policy": null
+        },
+        {
+          "id": "ad04c6d4-81cc-4a42-b15d-211e1e23413e",
+          "name": "Rústicas ao Alecrim (Individual)",
+          "description": "Batatas cortadas à mão com casca, alecrim da horta, sal marinho e pote de maionese aioli.",
+          "slug": "rusticas-ao-alecrim-individual",
+          "brand": null,
+          "category": {
+            "id": "c548cc30-1ac6-4fef-b8e2-fccf214dc9cd",
+            "name": "Porções & Fritas",
+            "slug": "porcoes-fritas",
+            "order": 3
+          },
+          "is_highlight": false,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/ad04c6d481cc4a42b15d211e1e23413e_0.jpg",
+          "images": [
+            {
+              "id": "dd6dee93-386e-48c8-a5c1-24161d534683",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/ad04c6d481cc4a42b15d211e1e23413e_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Rústicas ao Alecrim (Individual)"
+            }
+          ],
+          "available": true,
+          "price": "18.00",
+          "compare_at_price": null,
+          "is_from_price": false,
+          "axes": [],
+          "skus": [
+            {
+              "id": "57287c43-9501-4566-9bca-0ca2fcd1aad0",
+              "code": "BURGER-FRITAS-P",
+              "values": [],
+              "variant_values": {},
+              "price": "18.00",
+              "compare_at_price": null,
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "18.00"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": null
+            }
+          ],
+          "customization_groups": [
+            {
+              "id": "3142cc75-4823-4e11-90ae-be7a9e3dff22",
+              "name": "Molhos",
+              "position": 0,
+              "input_mode": "multiple",
+              "min_choices": 0,
+              "max_choices": 2,
+              "min_units": 0,
+              "max_units": null,
+              "max_units_per_choice": null,
+              "is_required": false,
+              "choices": [
+                {
+                  "id": "6199b898-d79a-411b-ab1f-2503ad78353c",
+                  "name": "Aioli da casa",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "6fcf52bb-5c75-40ce-9bb3-35f292b1e200",
+                  "name": "Barbecue defumado",
+                  "description": "",
+                  "price": "0.00"
+                },
+                {
+                  "id": "091b8dbb-17d2-4a33-b9fb-e9e7aab5005e",
+                  "name": "Cheddar cremoso",
+                  "description": "",
+                  "price": "3.00"
+                }
+              ]
+            }
+          ],
+          "sales_policy": null
+        },
+        {
+          "id": "3f65b933-2bd9-43c9-ad55-98015d9b0727",
+          "name": "Shake Doce de Leite",
+          "description": "Sorvete de baunilha batido com doce de leite de Viçosa e chantilly fresco.",
+          "slug": "shake-doce-de-leite",
+          "brand": null,
+          "category": {
+            "id": "0d30476e-de02-4655-a554-d9e4407a48c6",
+            "name": "Bebidas & Shakes",
+            "slug": "bebidas-shakes",
+            "order": 4
+          },
+          "is_highlight": false,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/3f65b9332bd943c9ad5598015d9b0727_0.jpg",
+          "images": [
+            {
+              "id": "85293b28-378a-4969-beed-f44fd8da152d",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/3f65b9332bd943c9ad5598015d9b0727_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Shake Doce de Leite"
+            }
+          ],
+          "available": true,
+          "price": "22.00",
+          "compare_at_price": "26.00",
+          "is_from_price": true,
+          "axes": [
+            {
+              "id": "d756bec0-f965-44f3-9024-47ded87c0067",
+              "name": "Tamanho",
+              "selection": {
+                "mode": "multiple",
+                "min_distinct": 0,
+                "max_distinct": null,
+                "min_units": 0,
+                "max_units": null,
+                "max_units_per_value": null,
+                "scope": "configuration"
+              },
+              "values": [
+                {
+                  "id": "aac2287f-3060-48d1-a65c-ea195ab0aee0",
+                  "name": "450ml",
+                  "image": null,
+                  "is_default": false
+                },
+                {
+                  "id": "90f798ff-9b45-458e-8656-d68e5e0ca9f2",
+                  "name": "700ml",
+                  "image": null,
+                  "is_default": false
+                }
+              ]
+            }
+          ],
+          "skus": [
+            {
+              "id": "737d4040-6ba4-44c3-a7ea-5d8ea863ce11",
+              "code": "BURGER-SHAKE-450",
+              "values": [
+                "aac2287f-3060-48d1-a65c-ea195ab0aee0"
+              ],
+              "variant_values": {
+                "Tamanho": "450ml"
+              },
+              "price": "22.00",
+              "compare_at_price": "26.00",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "22.00"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": null
+            },
+            {
+              "id": "913f7274-5c84-46a7-81be-5115bbff4b42",
+              "code": "BURGER-SHAKE-700",
+              "values": [
+                "90f798ff-9b45-458e-8656-d68e5e0ca9f2"
+              ],
+              "variant_values": {
+                "Tamanho": "700ml"
+              },
+              "price": "28.00",
+              "compare_at_price": "32.00",
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "28.00"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": null,
+              "image": null,
+              "bundle": null
+            }
+          ],
+          "customization_groups": [],
+          "sales_policy": null
+        },
+        {
+          "id": "cf765ba3-4db0-406a-96ea-574f4c46943a",
+          "name": "Refrigerante lata 350ml",
+          "description": "Coca-Cola, Coca-Cola Zero ou Guaraná Antarctica gelados.",
+          "slug": "refrigerante-lata-350ml",
+          "brand": null,
+          "category": {
+            "id": "0d30476e-de02-4655-a554-d9e4407a48c6",
+            "name": "Bebidas & Shakes",
+            "slug": "bebidas-shakes",
+            "order": 4
+          },
+          "is_highlight": false,
+          "availability": "in_stock",
+          "catalog_configuration_version": 0,
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/cf765ba34db0406a96ea574f4c46943a_0.jpg",
+          "images": [
+            {
+              "id": "000196d6-9afe-4d2f-a544-e730ad505c9a",
+              "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/cf765ba34db0406a96ea574f4c46943a_0.jpg",
+              "order": 0,
+              "is_primary": true,
+              "alt_text": "Refrigerante lata 350ml"
+            }
+          ],
+          "available": true,
+          "price": "7.00",
+          "compare_at_price": null,
+          "is_from_price": false,
+          "axes": [
+            {
+              "id": "01f8fcac-91fa-4140-bfba-0f6c5f270f8c",
+              "name": "Sabor",
+              "selection": {
+                "mode": "multiple",
+                "min_distinct": 0,
+                "max_distinct": null,
+                "min_units": 0,
+                "max_units": null,
+                "max_units_per_value": null,
+                "scope": "configuration"
+              },
+              "values": [
+                {
+                  "id": "cb8d439f-f240-41e7-a427-4931ff89563b",
+                  "name": "Coca-Cola",
+                  "image": null,
+                  "is_default": false
+                },
+                {
+                  "id": "94f85347-65bb-4e99-a1ff-08cb70e15e1e",
+                  "name": "Coca-Cola Zero",
+                  "image": null,
+                  "is_default": false
+                },
+                {
+                  "id": "41d3c287-f357-444a-ab8d-4ba08d49ad17",
+                  "name": "Guaraná Antarctica",
+                  "image": null,
+                  "is_default": false
+                }
+              ]
+            }
+          ],
+          "skus": [
+            {
+              "id": "3dbdef09-4d28-401a-a696-8a5981a39479",
+              "code": "BURGER-REFRI-COCA",
+              "values": [
+                "cb8d439f-f240-41e7-a427-4931ff89563b"
+              ],
+              "variant_values": {
+                "Sabor": "Coca-Cola"
+              },
+              "price": "7.00",
+              "compare_at_price": null,
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "7.00"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": 48,
+              "image": null,
+              "bundle": null
+            },
+            {
+              "id": "a327afa3-f99e-43d6-9031-3ab1ccee2934",
+              "code": "BURGER-REFRI-ZERO",
+              "values": [
+                "94f85347-65bb-4e99-a1ff-08cb70e15e1e"
+              ],
+              "variant_values": {
+                "Sabor": "Coca-Cola Zero"
+              },
+              "price": "7.00",
+              "compare_at_price": null,
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "7.00"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": 33,
+              "image": null,
+              "bundle": null
+            },
+            {
+              "id": "ae52466f-1bcb-49db-87b9-a4f49ea7d7db",
+              "code": "BURGER-REFRI-GUARANA",
+              "values": [
+                "41d3c287-f357-444a-ab8d-4ba08d49ad17"
+              ],
+              "variant_values": {
+                "Sabor": "Guaraná Antarctica"
+              },
+              "price": "7.00",
+              "compare_at_price": null,
+              "price_tiers": [
+                {
+                  "min_quantity": 1,
+                  "unit_price": "7.00"
+                }
+              ],
+              "price_unavailable": false,
+              "available": true,
+              "available_quantity": 24,
+              "image": null,
+              "bundle": null
+            }
+          ],
+          "customization_groups": [],
+          "sales_policy": null
+        }
+      ]
+    }
+  }
+}

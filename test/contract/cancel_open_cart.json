@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/ordering/orders/ZEA000004/cancel/",
+    "body": {}
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "message": "Pedido ZEA000004 cancelado"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/store/customers/me/?business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 401,
+  "body": {
+    "error": {
+      "code": "CUSTOMER_AUTH_REQUIRED",
+      "message": "Não autenticado",
+      "field_path": null,
+      "context": {}
+    },
+    "request_id": null
+  }
+}

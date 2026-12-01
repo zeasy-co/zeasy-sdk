@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/store/auth/config/?business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "login_identity_kind": "email",
+      "customer_access": "open",
+      "signup_allowed": true
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/ordering/products/4a0d6ddc-9b92-4278-bcdb-c022c26c8cfe/preview/",
+    "body": {
+      "business_slug": "zeasy-burger",
+      "lines": [
+        {
+          "sku_id": "87cab14c-a86b-4699-b283-bb820d8d9d42",
+          "quantity": 1,
+          "customizations": [
+            {
+              "choice_id": "4bd51e73-4bbc-4a36-9c02-456f709205ed",
+              "units": 1
+            },
+            {
+              "choice_id": "de37c213-c98d-4ff4-9194-e3e13531265c",
+              "units": 2
+            }
+          ],
+          "components": [
+            {
+              "slot_id": "bf9daec5-1482-42c0-8e64-3cfa14482f0b",
+              "bundle_choice_id": "0974ea42-6818-4589-bb20-0ec2b0900cf7",
+              "quantity": 1
+            },
+            {
+              "slot_id": "47e04224-b4f6-4cce-ae32-98767985f5e7",
+              "bundle_choice_id": "60063777-e04f-4740-81ec-70383ba42b23",
+              "quantity": 1
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "BUNDLE_SLOT_MIN_NOT_MET",
+      "message": "Escolha 1 em \"Bebida\".",
+      "field_path": "lines[0].components",
+      "context": {
+        "slot_id": "57f3f63d-6bd5-4e7b-8e28-0d9c0c506467",
+        "slot": "Bebida",
+        "min_choices": 1,
+        "max_choices": 1,
+        "selected": 0
+      }
+    },
+    "request_id": "9f4851f3-8fc2-4ee7-8327-976695d450fe"
+  }
+}

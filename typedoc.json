@@ -1,0 +1,21 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "src/index.ts",
+    "src/bff.ts",
+    "src/browser.ts"
+  ],
+  "tsconfig": "tsconfig.json",
+  "out": "docs/guia/referencia",
+  "plugin": [
+    "typedoc-plugin-markdown"
+  ],
+  "outputFileStrategy": "modules",
+  "entryFileName": "index",
+  "hideBreadcrumbs": true,
+  "hidePageHeader": true,
+  "readme": "none",
+  "excludePrivate": true,
+  "githubPages": false,
+  "disableSources": true
+}

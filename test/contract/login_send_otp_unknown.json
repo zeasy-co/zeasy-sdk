@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/store/auth/login/send-otp/",
+    "body": {
+      "business_slug": "zeasy-burger",
+      "email": "cliente@loja-exemplo.test"
+    }
+  },
+  "status": 404,
+  "body": {
+    "error": {
+      "code": "CUSTOMER_NOT_FOUND",
+      "message": "Não encontramos uma conta com esse contato.",
+      "field_path": null,
+      "context": {}
+    },
+    "request_id": null
+  }
+}

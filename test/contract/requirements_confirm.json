@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ordering/orders/ZEA000003/requirements/?operation=confirm_pay_on_delivery&business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "operation": "confirm_pay_on_delivery",
+      "missing_fields": []
+    }
+  }
+}

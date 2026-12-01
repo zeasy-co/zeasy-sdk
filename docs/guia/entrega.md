@@ -1,0 +1,63 @@
+---
+id: entrega
+title: Entrega
+sidebar_position: 6
+---
+
+# Entrega
+
+O frete é **sempre calculado pela Zeasy**. O SDK só pede as opções e aplica a que o comprador escolher: qualquer valor de frete enviado pela vitrine é ignorado.
+
+## Entrega ou retirada
+
+```ts
+await me.orders.update(orderId, { order_type: 'delivery' });
+await me.orders.update(orderId, { order_type: 'pickup' });
+```
+
+Na retirada, os pontos estão em `order.business.pickup_locations`. A entrega só se aplica a pedido do tipo `delivery`.
+
+## Endereço do pedido
+
+```ts
+const { address, auto_selected } = await me.delivery.addAddress(orderId, {
+  address_type: 'home',
+  postal_code: '01419001',
+  street: 'Rua das Camélias',
+  number: '420',
+  neighborhood: 'Jardins',
+  city: 'São Paulo',
+  state: 'SP',
+});
+console.log(address.id, auto_selected);
+```
+
+`auto_selected` diz se o endereço já virou o endereço de entrega do pedido. Para usar um endereço que o comprador já tinha, escolha-o:
+
+```ts
+await me.orders.update(orderId, { delivery_address_id: addressId });
+```
+
+## Opções e aplicação
+
+```ts
+const { options, distance_km } = await me.delivery.options(orderId);
+console.log(distance_km);
+
+for (const opcao of options) {
+  console.log(opcao.type_display, opcao.fee, opcao.estimated_time);
+}
+
+const pedido = await me.delivery.apply(orderId, { id: options[0].id, rule_id: options[0].rule_id });
+console.log(pedido.delivery_fee, pedido.amount_value);
+
+await me.delivery.discard(orderId);
+```
+
+- Sem endereço no pedido, `options` responde `DELIVERY_OPTIONS_UNAVAILABLE`: peça o endereço antes.
+- `free_shipping_min_amount` indica a partir de quanto o frete é grátis, quando a loja oferece.
+- Depois de qualquer alteração na sacola, confira `delivery_fee` e `amount_value` no pedido devolvido em vez de assumir o valor anterior.
+
+## Próximo passo
+
+[Cupom](./cupom.md).

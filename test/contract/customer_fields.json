@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/ordering/orders/ZEA000003/customer-fields/",
+    "body": {
+      "phone": "11900000001",
+      "document": "52998224725"
+    }
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "name": "Mariana Souza",
+      "email": "cliente@loja-exemplo.test",
+      "document": "52998224725",
+      "phone": "5511900000001"
+    }
+  }
+}

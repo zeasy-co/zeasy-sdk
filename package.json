@@ -1,0 +1,87 @@
+{
+  "name": "@zeasy-co/sdk",
+  "version": "0.1.0",
+  "description": "SDK Node da Zeasy para vitrines de terceiros.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zeasy-co/zeasy-sdk.git"
+  },
+  "homepage": "https://docs.zeasy.com.br/vitrine",
+  "bugs": {
+    "url": "https://github.com/zeasy-co/zeasy-sdk/issues"
+  },
+  "keywords": [
+    "zeasy",
+    "ecommerce",
+    "sdk",
+    "storefront",
+    "headless"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./bff": {
+      "import": {
+        "types": "./dist/bff.d.ts",
+        "default": "./dist/bff.js"
+      },
+      "require": {
+        "types": "./dist/bff.d.cts",
+        "default": "./dist/bff.cjs"
+      }
+    },
+    "./browser": {
+      "import": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "require": {
+        "types": "./dist/browser.d.cts",
+        "default": "./dist/browser.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "docs:erros": "node scripts/docs-errors.mjs",
+    "docs:reference": "typedoc",
+    "docs:check": "node scripts/docs-check.mjs",
+    "docs:sync": "node scripts/docs-sync.mjs",
+    "docs": "npm run build && npm run docs:erros && npm run docs:reference && npm run docs:check && npm run docs:sync",
+    "prepublishOnly": "npm run lint && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "tsup": "^8.5.0",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typescript": "~5.8.2",
+    "vitest": "^3.2.7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

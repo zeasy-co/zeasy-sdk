@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/ordering/orders/ZEA000003/feedback/",
+    "body": {
+      "score": "great"
+    }
+  },
+  "status": 400,
+  "body": {
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Dados inválidos.",
+      "field_path": null,
+      "context": {
+        "details": {
+          "reasons": [
+            "This field is required when the score is 'great'."
+          ]
+        }
+      }
+    },
+    "request_id": "91029547-b8ce-4353-8753-51663f5f8b6c"
+  }
+}

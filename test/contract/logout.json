@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/store/auth/logout/",
+    "body": {}
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "message": "Logout realizado com sucesso"
+  },
+  "set_cookie": [
+    "store_token=…; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; SameSite=Lax; Path=/zeasy-burger"
+  ]
+}

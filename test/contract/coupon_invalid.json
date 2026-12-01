@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/ordering/orders/ZEA000003/coupon/",
+    "body": {
+      "coupon_code": "NAOEXISTE"
+    }
+  },
+  "status": 400,
+  "body": {
+    "error": {
+      "code": "COUPON_INVALID",
+      "message": "Cupom não encontrado",
+      "field_path": null,
+      "context": {}
+    },
+    "request_id": "07d40f1a-aa26-42a1-8e89-e3252cdc1688"
+  }
+}

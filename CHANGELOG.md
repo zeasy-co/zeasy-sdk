@@ -1,0 +1,26 @@
+# Changelog
+
+## [Unreleased]
+
+### Adicionado
+- Cliente `createZeasy` com transporte por `fetch`, chave de app no cabeçalho `X-Zeasy-App-Key` e timeout configurável.
+- `ZeasyError` tipado sobre o envelope de erro da API (`code`, `status`, `fieldPath`, `context`, `requestId`) e `NETWORK_ERROR` para falha de rede.
+- Módulo `context`: marca, dados da loja e estado do canal.
+- Módulo `catalog`: `list`, `listAll`, `iterate`, `bestSellers`, `get` e `quote`.
+- Módulo `auth`: `config`, `sendLoginCode`, `verifyLoginCode`, `sendSignupCode`, `verifySignupCode`, `codeStatus`; os `verify*` devolvem `{ customer, session, setCookie }`.
+- `withSession(token)`: cliente preso à sessão de um comprador, com `auth.logout`, `customer` (perfil, endereços, cartões) e `orders`.
+- `orders`: `getOrCreate` (com `batches`), `get`, `update`, `cancel`; `orders.lines`: `preview`, `add`, `get`, `previewEdit`, `update`, `remove`, `removeMany`, `clear`, com `Idempotency-Key` automática e as versões esperadas tiradas da cotação.
+- `delivery`: `options`, `apply`, `discard`, `addAddress`. `coupons`: `list`, `apply`, `remove`.
+- `checkout`: `requirements`, `fillCustomerFields`, `setCustomerName`, `confirm`.
+- `payment`: `pix`, `card`, `status`; `Idempotency-Key` obrigatória e sem valor padrão nas cobranças.
+- `feedback`: `rate` e `reportProblem`.
+- `sessionFromCookie` para ler `store_token` do cabeçalho `Cookie` da requisição.
+- `@zeasy-co/sdk/bff`: `createBff`, handler `Request` → `Response` com lista fechada de rotas, chave de app injetada, loja presa, limite de corpo, IP do comprador e cookie de sessão regravado sem `Domain`.
+- `@zeasy-co/sdk/browser`: `createZeasyBrowser`, os mesmos módulos sem chave nem token, pela sessão em cookie do BFF; `auth.verify*` devolve só o cliente.
+- Exemplo `examples/next-storefront` (catálogo no servidor; login, sacola e fechamento no navegador).
+- `errorCodes`: catálogo tipado dos códigos de `ZeasyError` com significado e ação; `FeedbackReason` tipado.
+- Documentação para agências em `docs/guia` (início, sete fluxos, BFF e navegador, erros), referência gerada pelo TypeDoc e scripts `docs`, `docs:check` (compila cada trecho `ts` contra o SDK), `docs:erros`, `docs:reference` e `docs:sync` (publica no `docs-app`).
+- Licença MIT.
+- Pacote renomeado para `@zeasy-co/sdk` (o escopo `@zeasy` não estava disponível no npm).
+- Metadados do pacote, workflow de CI e workflow de release (tag `vX.Y.Z` na `main` publica no npm com provenance).
+- Pacote ESM e CJS com tipos.

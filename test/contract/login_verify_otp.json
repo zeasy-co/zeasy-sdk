@@ -1,0 +1,85 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/store/auth/login/verify-otp/",
+    "body": {
+      "business_slug": "zeasy-burger",
+      "email": "cliente@loja-exemplo.test",
+      "code": "630088"
+    }
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "message": "Autenticado com sucesso",
+    "customer": {
+      "id": "7771807a-10bd-4354-88f6-8a4505d4857d",
+      "name": "Mariana Souza",
+      "email": "cliente@loja-exemplo.test",
+      "phone_number": "+55 (11) 90000-0001",
+      "document": "52998224725",
+      "addresses": [
+        {
+          "id": 5,
+          "street": "Av. Brigadeiro Faria Lima",
+          "number": "3477",
+          "complement": "14º andar",
+          "reference_point": "",
+          "alternate_recipient_name": "",
+          "alternate_recipient_phone": "",
+          "neighborhood": "Itaim Bibi",
+          "city": "São Paulo",
+          "state": "SP",
+          "postal_code": "04538132",
+          "is_default": false
+        },
+        {
+          "id": 4,
+          "street": "Rua das Flores",
+          "number": "120",
+          "complement": "Apto 42",
+          "reference_point": null,
+          "alternate_recipient_name": null,
+          "alternate_recipient_phone": null,
+          "neighborhood": "Jardins",
+          "city": "São Paulo",
+          "state": "SP",
+          "postal_code": "01419001",
+          "is_default": true
+        }
+      ],
+      "recent_orders": [
+        {
+          "id": "ef7a03e2-bf63-4621-b482-26e7f8d1ff8a",
+          "order_id": "ZEA000004",
+          "created_at": "2026-09-18T16:30:17.584270-03:00",
+          "fulfillment_status": "cancelled",
+          "payment_status": "pending",
+          "is_enabled": false,
+          "order_type": "delivery",
+          "total": "14.00",
+          "items_count": 1
+        },
+        {
+          "id": "aa10333d-91be-4672-b8df-4b5a3bf215d5",
+          "order_id": "ZEA000003",
+          "created_at": "2026-09-18T16:30:12.016778-03:00",
+          "fulfillment_status": "delivered",
+          "payment_status": "pending",
+          "is_enabled": true,
+          "order_type": "delivery",
+          "total": "51.40",
+          "items_count": 2
+        }
+      ],
+      "stats": {
+        "orders_this_month": 1,
+        "spent_this_month": "51.40"
+      },
+      "saved_cards": []
+    }
+  },
+  "set_cookie": [
+    "store_token=…; expires=Fri, 25 Sep 2026 19:30:24 GMT; HttpOnly; Max-Age=604800; SameSite=Lax; Path=/zeasy-burger"
+  ]
+}

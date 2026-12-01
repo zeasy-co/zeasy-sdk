@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ordering/orders/ZEA000003/delivery-options/?business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 400,
+  "body": {
+    "error": {
+      "code": "DELIVERY_OPTIONS_UNAVAILABLE",
+      "message": "Pedido deve ter endereço de entrega definido",
+      "field_path": null,
+      "context": {}
+    },
+    "request_id": "479d34d2-a3e3-4fa0-93f8-315c0d65e694"
+  }
+}

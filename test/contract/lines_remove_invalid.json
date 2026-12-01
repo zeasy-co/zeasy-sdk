@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/ordering/orders/ZEA000003/items/remove/",
+    "body": {
+      "order_line_ids": [
+        "12"
+      ]
+    }
+  },
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "INVALID_DRAFT",
+      "message": "order_line_ids precisa ser lista de UUIDs.",
+      "field_path": "order_line_ids",
+      "context": {}
+    },
+    "request_id": "96f64b55-076c-4b6b-9066-93bb196e236a"
+  }
+}

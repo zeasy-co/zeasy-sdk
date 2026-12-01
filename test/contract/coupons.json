@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ordering/orders/ZEA000003/coupons/?business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "coupons": [
+        {
+          "id": "981209ed-a0ec-4a6c-91fd-358b74f5a8cd",
+          "code": "ZEASY10",
+          "discount_type": "fixed_amount",
+          "discount_value": "10.00",
+          "discount_display": "R$ 10,00 de desconto",
+          "estimated_discount": "10.00",
+          "expiration_date": "2027-09-18T19:26:09.289412Z",
+          "required_points": 0,
+          "allowed_payment_methods": [],
+          "eligible": true,
+          "blocked_reason": null,
+          "min_order_value": null,
+          "scope_products": null,
+          "blocked_kind": null,
+          "missing_amount": "0.00"
+        }
+      ],
+      "points_balance": 0
+    }
+  }
+}

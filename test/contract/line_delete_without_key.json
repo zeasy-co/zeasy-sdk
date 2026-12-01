@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "DELETE",
+    "path": "/api/v1/ordering/orders/ZEA000003/items/05873470-17dd-4f67-9dbf-79847aff663a/",
+    "body": null
+  },
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "INVALID_DRAFT",
+      "message": "Idempotency-Key é obrigatória.",
+      "field_path": "idempotency_key",
+      "context": {}
+    },
+    "request_id": "c6c0c482-d0ba-40a7-85dd-3ba9bfbf2825"
+  }
+}

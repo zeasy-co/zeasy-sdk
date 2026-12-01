@@ -1,0 +1,44 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/ordering/orders/ZEA000003/items/3901bdfc-62c4-406d-b39f-e531a319891a/preview/",
+    "body": {
+      "quantity": 3,
+      "customizations": [],
+      "components": [],
+      "observation": ""
+    }
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "product_id": "cf765ba3-4db0-406a-96ea-574f4c46943a",
+      "observed_catalog_configuration_version": 0,
+      "lines": [
+        {
+          "sku_id": "a327afa3-f99e-43d6-9031-3ab1ccee2934",
+          "quantity": 3,
+          "unit_price": "7.00",
+          "line_total": "21.00",
+          "price_breakdown": [
+            {
+              "target": "sku:a327afa3-f99e-43d6-9031-3ab1ccee2934",
+              "unit_price": "7.00",
+              "compare_at_price": null,
+              "price_list_id": "4a3aa459-7ceb-4497-9908-7c79598f8495",
+              "price_list": "Padrão",
+              "level": "business",
+              "min_quantity": 1,
+              "quantity": 3
+            }
+          ]
+        }
+      ],
+      "batch_total": "21.00",
+      "price_version": "sha256:231835946b6b3afba822728f5553080c82bb65d749e44b90ed4cc7083dd9d619",
+      "request_id": "f0fae793-1fa8-4308-ab7c-21314e456c3a",
+      "observed_line_version": 1
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ordering/orders/ZEA000003/delivery-options/?business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "options": [
+        {
+          "id": "d90a1c26-9796-441a-98da-465daadec2a6",
+          "type": "express",
+          "type_display": "Entrega da loja",
+          "fee": 0.0,
+          "estimated_time": "40 minutos",
+          "description": "Entrega própria da loja",
+          "distance_km": 40.019,
+          "free_shipping_min_amount": 50.0
+        }
+      ],
+      "distance_km": 40.019
+    }
+  }
+}

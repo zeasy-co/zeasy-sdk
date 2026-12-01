@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ordering/orders/ZEA000003/payment-status/?business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "fulfillment_status": "awaiting_acceptance",
+    "payment_status": "pending",
+    "is_enabled": false,
+    "is_editable": true,
+    "edit_block_reason": null,
+    "transaction": null
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/ordering/orders/ZEA000003/customer-fields/",
+    "body": {
+      "document": "123"
+    }
+  },
+  "status": 400,
+  "body": {
+    "error": {
+      "code": "CUSTOMER_FIELD_INVALID",
+      "message": "Informe um CPF ou CNPJ válido.",
+      "field_path": "document",
+      "context": {}
+    },
+    "request_id": "dd2304c7-dc64-4d07-86e4-bc6082323370"
+  }
+}

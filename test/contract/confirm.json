@@ -1,0 +1,397 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/ordering/orders/ZEA000003/confirm/",
+    "body": {}
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "id": "aa10333d-91be-4672-b8df-4b5a3bf215d5",
+      "order_id": "ZEA000003",
+      "fulfillment_status": "awaiting_acceptance",
+      "payment_status": "pending",
+      "is_enabled": true,
+      "order_type": "delivery",
+      "created_at": "2026-09-18T16:30:12.016778-03:00",
+      "updated_at": "2026-09-18T16:30:17.080295-03:00",
+      "subtotal": "65.50",
+      "delivery_fee": "0.00",
+      "amount_value": "51.40",
+      "payment": {
+        "id": "fd9883e1-63ba-402e-91eb-973537623608",
+        "payment_type": "CASH",
+        "payment_type_display": "Dinheiro",
+        "display_name": "Dinheiro",
+        "method_type": "offline",
+        "method_type_display": "Offline",
+        "in_checkout": false,
+        "on_delivery": true,
+        "fee_type": "PERCENT",
+        "fee_value": null,
+        "fee_display": "Sem taxa",
+        "max_installments": 1,
+        "is_active": true
+      },
+      "pay_on_delivery": true,
+      "payment_fee": "0.00",
+      "notes": "Troco para R$ 100",
+      "discount": "14.10",
+      "discount_info": {
+        "type": "coupon",
+        "discount_percentage": "16.29",
+        "discount_amount": "14.10",
+        "coupon_discount": "10.00",
+        "sale_discount": "4.10",
+        "coupon_code": "ZEASY10",
+        "points_used": 0,
+        "applied_at": "2026-09-18T19:30:15.652034+00:00",
+        "coupon_details": {
+          "required_points": 0,
+          "expiration_date": "2027-09-18T19:26:09.289412+00:00"
+        }
+      },
+      "customer": {
+        "id": "7771807a-10bd-4354-88f6-8a4505d4857d",
+        "name": "Mariana Souza",
+        "email": "cliente@loja-exemplo.test",
+        "wa_id": "5511900000001",
+        "document": "52998224725",
+        "addresses": [
+          {
+            "id": 5,
+            "created_at": "2026-09-18T16:30:13.350850-03:00",
+            "updated_at": "2026-09-18T16:30:13.350858-03:00",
+            "postal_code": "04538132",
+            "street": "Av. Brigadeiro Faria Lima",
+            "number": "3477",
+            "complement": "14º andar",
+            "reference_point": "",
+            "neighborhood": "Itaim Bibi",
+            "city": "São Paulo",
+            "state": "SP",
+            "latitude": null,
+            "longitude": null,
+            "address_type": "work",
+            "is_default": false,
+            "order_only": false,
+            "alternate_recipient_name": "",
+            "alternate_recipient_phone": "",
+            "customer": "7771807a-10bd-4354-88f6-8a4505d4857d"
+          },
+          {
+            "id": 4,
+            "created_at": "2026-09-18T16:30:11.930661-03:00",
+            "updated_at": "2026-09-18T16:30:11.932105-03:00",
+            "postal_code": "01419001",
+            "street": "Rua das Flores",
+            "number": "120",
+            "complement": "Apto 42",
+            "reference_point": null,
+            "neighborhood": "Jardins",
+            "city": "São Paulo",
+            "state": "SP",
+            "latitude": null,
+            "longitude": null,
+            "address_type": "home",
+            "is_default": true,
+            "order_only": false,
+            "alternate_recipient_name": null,
+            "alternate_recipient_phone": null,
+            "customer": "7771807a-10bd-4354-88f6-8a4505d4857d"
+          }
+        ]
+      },
+      "lines": [
+        {
+          "id": "fc524eef-0661-4f00-83bb-2f9a38c86e55",
+          "configuration_id": "e2ef218e-356d-4168-8e22-a5bccf8e2f70",
+          "sku_id": "d8bdc067-110a-49a8-a7e7-0879365096a1",
+          "product_id": "bd920083-4ed5-49c5-9e5c-5d61d46af74d",
+          "quantity": 1,
+          "version": 1,
+          "status": "active",
+          "observation": "Caprichar no molho",
+          "product_name": "Smash Master Clássico",
+          "sku_code": "BURGER-01",
+          "variant_values": [],
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/bd9200834ed549c59e5c5d61d46af74d_0.jpg",
+          "sku_unit_price": "27.90",
+          "unit_price": "40.40",
+          "compare_at_price": "32.00",
+          "line_total": "40.40",
+          "price_breakdown": [
+            {
+              "level": "business",
+              "target": "sku:d8bdc067-110a-49a8-a7e7-0879365096a1",
+              "quantity": 1,
+              "price_list": "Padrão",
+              "unit_price": "27.90",
+              "min_quantity": 1,
+              "price_list_id": "4a3aa459-7ceb-4497-9908-7c79598f8495",
+              "compare_at_price": "32.00"
+            },
+            {
+              "level": null,
+              "units": 1,
+              "target": "customization_choice:e9624dc0-87b6-4aa6-8463-e794fa4e4c84",
+              "price_list": null,
+              "unit_price": "0.00",
+              "min_quantity": null,
+              "price_list_id": null,
+              "compare_at_price": null
+            },
+            {
+              "level": null,
+              "units": 1,
+              "target": "customization_choice:509957b4-e9b3-4179-8eee-ee227a74d8fe",
+              "price_list": null,
+              "unit_price": "0.00",
+              "min_quantity": null,
+              "price_list_id": null,
+              "compare_at_price": null
+            },
+            {
+              "level": "business",
+              "units": 1,
+              "target": "customization_choice:7276d9c0-3473-4389-a3d7-15543ef54571",
+              "price_list": "Padrão",
+              "unit_price": "5.50",
+              "min_quantity": 1,
+              "price_list_id": "4a3aa459-7ceb-4497-9908-7c79598f8495",
+              "compare_at_price": null
+            },
+            {
+              "level": null,
+              "units": 1,
+              "target": "customization_choice:293b45e2-d3a2-497a-9de9-f51a5bc15692",
+              "price_list": null,
+              "unit_price": "0.00",
+              "min_quantity": null,
+              "price_list_id": null,
+              "compare_at_price": null
+            },
+            {
+              "level": "business",
+              "units": 2,
+              "target": "customization_choice:ed02e18d-862b-4107-b408-4dbe898bea6c",
+              "price_list": "Padrão",
+              "unit_price": "3.50",
+              "min_quantity": 1,
+              "price_list_id": "4a3aa459-7ceb-4497-9908-7c79598f8495",
+              "compare_at_price": null
+            }
+          ],
+          "customizations": [
+            {
+              "choice_id": "e9624dc0-87b6-4aa6-8463-e794fa4e4c84",
+              "group_name": "Ponto da carne",
+              "choice_name": "Ao ponto",
+              "units": 1,
+              "unit_price": "0.00"
+            },
+            {
+              "choice_id": "509957b4-e9b3-4179-8eee-ee227a74d8fe",
+              "group_name": "Pão",
+              "choice_name": "Brioche amanteigado",
+              "units": 1,
+              "unit_price": "0.00"
+            },
+            {
+              "choice_id": "7276d9c0-3473-4389-a3d7-15543ef54571",
+              "group_name": "Adicionais",
+              "choice_name": "Bacon artesanal caramelizado",
+              "units": 1,
+              "unit_price": "5.50"
+            },
+            {
+              "choice_id": "293b45e2-d3a2-497a-9de9-f51a5bc15692",
+              "group_name": "Aceita cebola chapeada?",
+              "choice_name": "Sim",
+              "units": 1,
+              "unit_price": "0.00"
+            },
+            {
+              "choice_id": "ed02e18d-862b-4107-b408-4dbe898bea6c",
+              "group_name": "Molho extra (60ml)",
+              "choice_name": "Molho da casa",
+              "units": 2,
+              "unit_price": "3.50"
+            }
+          ],
+          "components": []
+        },
+        {
+          "id": "3901bdfc-62c4-406d-b39f-e531a319891a",
+          "configuration_id": "bf57b5c2-b0e5-484b-9542-7521e4ebf3aa",
+          "sku_id": "a327afa3-f99e-43d6-9031-3ab1ccee2934",
+          "product_id": "cf765ba3-4db0-406a-96ea-574f4c46943a",
+          "quantity": 3,
+          "version": 2,
+          "status": "active",
+          "observation": "",
+          "product_name": "Refrigerante lata 350ml",
+          "sku_code": "BURGER-REFRI-ZERO",
+          "variant_values": [
+            {
+              "axis": "Sabor",
+              "value": "Coca-Cola Zero"
+            }
+          ],
+          "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/cf765ba34db0406a96ea574f4c46943a_0.jpg",
+          "sku_unit_price": "7.00",
+          "unit_price": "7.00",
+          "compare_at_price": null,
+          "line_total": "21.00",
+          "price_breakdown": [
+            {
+              "level": "business",
+              "target": "sku:a327afa3-f99e-43d6-9031-3ab1ccee2934",
+              "quantity": 3,
+              "price_list": "Padrão",
+              "unit_price": "7.00",
+              "min_quantity": 1,
+              "price_list_id": "4a3aa459-7ceb-4497-9908-7c79598f8495",
+              "compare_at_price": null
+            }
+          ],
+          "customizations": [],
+          "components": []
+        }
+      ],
+      "delivery": {
+        "id": "aa10333d-91be-4672-b8df-4b5a3bf215d5",
+        "type": "delivery",
+        "fee": "0.00",
+        "rule_id": "d90a1c26-9796-441a-98da-465daadec2a6",
+        "estimated_time": "40 minutos"
+      },
+      "delivery_address": {
+        "id": 4,
+        "created_at": "2026-09-18T16:30:11.930661-03:00",
+        "updated_at": "2026-09-18T16:30:11.932105-03:00",
+        "postal_code": "01419001",
+        "street": "Rua das Flores",
+        "number": "120",
+        "complement": "Apto 42",
+        "reference_point": null,
+        "neighborhood": "Jardins",
+        "city": "São Paulo",
+        "state": "SP",
+        "latitude": null,
+        "longitude": null,
+        "address_type": "home",
+        "is_default": true,
+        "order_only": false,
+        "alternate_recipient_name": null,
+        "alternate_recipient_phone": null,
+        "customer": "7771807a-10bd-4354-88f6-8a4505d4857d"
+      },
+      "payment_methods": [
+        {
+          "id": "3779079d-6a4d-4f2d-8d9c-fd3a1b2307a9",
+          "payment_type": "PIX",
+          "payment_type_display": "Pix",
+          "display_name": "Pix",
+          "method_type": "online",
+          "method_type_display": "Online",
+          "in_checkout": true,
+          "on_delivery": false,
+          "fee_type": "PERCENT",
+          "fee_value": null,
+          "fee_display": "Sem taxa",
+          "max_installments": 1,
+          "is_active": true
+        },
+        {
+          "id": "c0d1279b-805b-4dbf-a407-16a6dd7acc2d",
+          "payment_type": "CREDIT_CARD",
+          "payment_type_display": "Cartão de Crédito",
+          "display_name": "Cartão de Crédito",
+          "method_type": "online",
+          "method_type_display": "Online",
+          "in_checkout": true,
+          "on_delivery": true,
+          "fee_type": "PERCENT",
+          "fee_value": null,
+          "fee_display": "Sem taxa",
+          "max_installments": 1,
+          "is_active": true
+        },
+        {
+          "id": "fd9883e1-63ba-402e-91eb-973537623608",
+          "payment_type": "CASH",
+          "payment_type_display": "Dinheiro",
+          "display_name": "Dinheiro",
+          "method_type": "offline",
+          "method_type_display": "Offline",
+          "in_checkout": false,
+          "on_delivery": true,
+          "fee_type": "PERCENT",
+          "fee_value": null,
+          "fee_display": "Sem taxa",
+          "max_installments": 1,
+          "is_active": true
+        }
+      ],
+      "business": {
+        "id": "153d5d8b-1ad0-4ae0-b663-5827d6bf1aed",
+        "name": "Zeasy Burger & Co.",
+        "description": "Smash burgers na chapa, queijos da Canastra e molhos da casa.",
+        "slug": "zeasy-burger",
+        "business_type": "ecommerce",
+        "business_category": "food",
+        "document": "11222333000181",
+        "document_type": "CNPJ",
+        "wa_id": "5511900000000",
+        "email": "contato@loja-exemplo.test",
+        "website": null,
+        "timezone": "America/Sao_Paulo",
+        "currency": "BRL",
+        "has_payment_provider": false,
+        "brand": {
+          "logo": "http://localhost:8000/media/brand/logos/zeasy-burger_FVEBy4g.jpg",
+          "favicon": null,
+          "primary_color": "#E4572E",
+          "secondary_color": "#00382B",
+          "font_family": "rounded",
+          "instagram_url": "https://instagram.com/lojaexemplo",
+          "facebook_url": "",
+          "tiktok_url": "",
+          "whatsapp_number": "5511900000000",
+          "footer_text": "Zeasy Burger & Co. — loja de exemplo do Zeasy Menu."
+        },
+        "pickup_locations": [
+          {
+            "id": "be14fd7c-d01b-4c93-8fbc-a8b93d44ebee",
+            "name": "Zeasy Burger Jardins",
+            "street": "Rua das Camélias",
+            "number": "420",
+            "complement": null,
+            "neighborhood": "Jardins",
+            "city": "São Paulo",
+            "state": "SP",
+            "postal_code": "01419-001"
+          }
+        ],
+        "online_payment_minimum": null
+      },
+      "delivery_options": [
+        {
+          "id": "d90a1c26-9796-441a-98da-465daadec2a6",
+          "type": "express",
+          "type_display": "Entrega da loja",
+          "fee": 0.0,
+          "estimated_time": "40 minutos",
+          "description": "Entrega própria da loja",
+          "distance_km": 40.019,
+          "free_shipping_min_amount": 50.0
+        }
+      ],
+      "payment_provider": false,
+      "recipient_name": null,
+      "recipient_phone": null
+    }
+  }
+}

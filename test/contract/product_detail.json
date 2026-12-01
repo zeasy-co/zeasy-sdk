@@ -1,0 +1,236 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/ordering/products/4a0d6ddc-9b92-4278-bcdb-c022c26c8cfe/?business_slug=zeasy-burger",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "success": true,
+    "data": {
+      "id": "4a0d6ddc-9b92-4278-bcdb-c022c26c8cfe",
+      "name": "Monte seu combo",
+      "description": "Escolha o lanche, a porção e a bebida. Tudo junto sai mais barato que separado.",
+      "slug": "monte-seu-combo",
+      "brand": null,
+      "category": {
+        "id": "8a45c007-a765-4584-a6ad-99c22b49ba5f",
+        "name": "Combos & Duplas",
+        "slug": "combos-duplas",
+        "order": 2
+      },
+      "is_highlight": true,
+      "availability": "in_stock",
+      "catalog_configuration_version": 0,
+      "image": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/4a0d6ddc9b924278bcdbc022c26c8cfe_0.jpg",
+      "images": [
+        {
+          "id": "3563fba0-dd71-4515-a61d-18a8963749ce",
+          "image_url": "http://localhost:8000/media/153d5d8b-1ad0-4ae0-b663-5827d6bf1aed/products/4a0d6ddc9b924278bcdbc022c26c8cfe_0.jpg",
+          "order": 0,
+          "is_primary": true,
+          "alt_text": "Monte seu combo"
+        }
+      ],
+      "available": true,
+      "price": "44.90",
+      "compare_at_price": "56.90",
+      "is_from_price": false,
+      "axes": [],
+      "skus": [
+        {
+          "id": "87cab14c-a86b-4699-b283-bb820d8d9d42",
+          "code": "BURGER-COMBO",
+          "values": [],
+          "variant_values": {},
+          "price": "44.90",
+          "compare_at_price": "56.90",
+          "price_tiers": [
+            {
+              "min_quantity": 1,
+              "unit_price": "44.90"
+            }
+          ],
+          "price_unavailable": false,
+          "available": true,
+          "available_quantity": null,
+          "image": null,
+          "bundle": {
+            "inventory_policy": "components_only",
+            "slots": [
+              {
+                "id": "bf9daec5-1482-42c0-8e64-3cfa14482f0b",
+                "name": "Lanche",
+                "position": 0,
+                "min_choices": 1,
+                "max_choices": 1,
+                "is_required": true,
+                "choices": [
+                  {
+                    "id": "0974ea42-6818-4589-bb20-0ec2b0900cf7",
+                    "component_sku_id": "d8bdc067-110a-49a8-a7e7-0879365096a1",
+                    "name": "Smash Master Clássico",
+                    "quantity_per_bundle_unit": 1,
+                    "price": "0.00",
+                    "available": true
+                  },
+                  {
+                    "id": "a26b025f-60aa-424e-8c9c-27ebe2999851",
+                    "component_sku_id": "7cbb786a-30de-4cb1-85e4-7a418e50f16f",
+                    "name": "Gorgon Honey Angus",
+                    "quantity_per_bundle_unit": 1,
+                    "price": "3.00",
+                    "available": true
+                  },
+                  {
+                    "id": "d2fa8d98-4c46-4f25-a25f-a407fb29e089",
+                    "component_sku_id": "8029e444-39dd-4246-ae3b-c4ac10d1cdb0",
+                    "name": "Crispy Caipira Supreme",
+                    "quantity_per_bundle_unit": 1,
+                    "price": "0.00",
+                    "available": true
+                  },
+                  {
+                    "id": "076c7e63-0e70-47b1-ab7a-ea8d61ccc0e2",
+                    "component_sku_id": "bd5cf463-9522-444a-8945-0439cc92db0d",
+                    "name": "Veggie Green Power",
+                    "quantity_per_bundle_unit": 1,
+                    "price": "0.00",
+                    "available": true
+                  }
+                ]
+              },
+              {
+                "id": "47e04224-b4f6-4cce-ae32-98767985f5e7",
+                "name": "Porção",
+                "position": 1,
+                "min_choices": 1,
+                "max_choices": 1,
+                "is_required": true,
+                "choices": [
+                  {
+                    "id": "60063777-e04f-4740-81ec-70383ba42b23",
+                    "component_sku_id": "57287c43-9501-4566-9bca-0ca2fcd1aad0",
+                    "name": "Rústicas ao Alecrim (Individual)",
+                    "quantity_per_bundle_unit": 1,
+                    "price": "0.00",
+                    "available": true
+                  },
+                  {
+                    "id": "16b2d395-053d-4f4a-94e9-045b4aa22e43",
+                    "component_sku_id": "8936cab1-dca6-4842-aae5-012dbbb007b0",
+                    "name": "Fritas Rústicas ao Alecrim",
+                    "quantity_per_bundle_unit": 1,
+                    "price": "2.00",
+                    "available": true
+                  }
+                ]
+              },
+              {
+                "id": "57f3f63d-6bd5-4e7b-8e28-0d9c0c506467",
+                "name": "Bebida",
+                "position": 2,
+                "min_choices": 1,
+                "max_choices": 1,
+                "is_required": true,
+                "choices": [
+                  {
+                    "id": "a85dbb1c-6e78-4586-844e-59336cf3a7c5",
+                    "component_sku_id": "3dbdef09-4d28-401a-a696-8a5981a39479",
+                    "name": "Refrigerante lata 350ml Coca-Cola",
+                    "quantity_per_bundle_unit": 1,
+                    "price": "0.00",
+                    "available": true
+                  },
+                  {
+                    "id": "a6c8d8a0-7c4b-4a8a-b0ce-dae3bb473177",
+                    "component_sku_id": "a327afa3-f99e-43d6-9031-3ab1ccee2934",
+                    "name": "Refrigerante lata 350ml Coca-Cola Zero",
+                    "quantity_per_bundle_unit": 1,
+                    "price": "2.00",
+                    "available": true
+                  },
+                  {
+                    "id": "c4353283-df24-4094-81f4-71a84871d71e",
+                    "component_sku_id": "ae52466f-1bcb-49db-87b9-a4f49ea7d7db",
+                    "name": "Refrigerante lata 350ml Guaraná Antarctica",
+                    "quantity_per_bundle_unit": 1,
+                    "price": "0.00",
+                    "available": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "customization_groups": [
+        {
+          "id": "79b11283-4362-4ac8-b9ee-c8f873b242f6",
+          "name": "Ponto da carne",
+          "position": 3,
+          "input_mode": "single",
+          "min_choices": 1,
+          "max_choices": 1,
+          "min_units": 0,
+          "max_units": null,
+          "max_units_per_choice": null,
+          "is_required": true,
+          "choices": [
+            {
+              "id": "4adb1f93-9841-455f-a0b9-a22e787824fa",
+              "name": "Mal passado",
+              "description": "",
+              "price": "0.00"
+            },
+            {
+              "id": "4bd51e73-4bbc-4a36-9c02-456f709205ed",
+              "name": "Ao ponto",
+              "description": "",
+              "price": "0.00"
+            },
+            {
+              "id": "e0cd70fa-7ee7-4e3b-bcea-3a5b6c2d5c81",
+              "name": "Bem passado",
+              "description": "",
+              "price": "0.00"
+            }
+          ]
+        },
+        {
+          "id": "b506eb58-251f-47f4-a3e4-1423f2bcdb11",
+          "name": "Molho extra (60ml)",
+          "position": 4,
+          "input_mode": "quantity",
+          "min_choices": 0,
+          "max_choices": null,
+          "min_units": 0,
+          "max_units": 3,
+          "max_units_per_choice": 2,
+          "is_required": false,
+          "choices": [
+            {
+              "id": "de37c213-c98d-4ff4-9194-e3e13531265c",
+              "name": "Molho da casa",
+              "description": "",
+              "price": "3.50"
+            },
+            {
+              "id": "e30e6404-e2bf-4d35-927f-9bc924f06812",
+              "name": "Barbecue defumado",
+              "description": "",
+              "price": "3.50"
+            },
+            {
+              "id": "e239b366-1ff9-4a3d-a0b6-259bb92393fe",
+              "name": "Aioli de alho",
+              "description": "",
+              "price": "3.50"
+            }
+          ]
+        }
+      ],
+      "sales_policy": null
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/store/auth/signup/verify-otp/",
+    "body": {
+      "business_slug": "zeasy-burger",
+      "email": "cliente@loja-exemplo.test",
+      "code": "000000",
+      "name": "Mariana Souza"
+    }
+  },
+  "status": 400,
+  "body": {
+    "error": {
+      "code": "OTP_INVALID",
+      "message": "Código inválido.",
+      "field_path": "code",
+      "context": {}
+    },
+    "request_id": null
+  }
+}

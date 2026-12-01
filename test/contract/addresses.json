@@ -1,0 +1,52 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/store/addresses/?page_size=100",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "pagination": {
+      "count": 2,
+      "page": 1,
+      "pages": 1,
+      "page_size": 20,
+      "next": null,
+      "previous": null
+    },
+    "results": [
+      {
+        "id": 4,
+        "street": "Rua das Flores",
+        "number": "120",
+        "complement": "Apto 42",
+        "reference_point": null,
+        "alternate_recipient_name": null,
+        "alternate_recipient_phone": null,
+        "neighborhood": "Jardins",
+        "city": "São Paulo",
+        "state": "SP",
+        "postal_code": "01419001",
+        "address_type": "home",
+        "is_default": true,
+        "created_at": "2026-09-18T16:30:11.930661-03:00"
+      },
+      {
+        "id": 5,
+        "street": "Av. Brigadeiro Faria Lima",
+        "number": "3477",
+        "complement": "14º andar",
+        "reference_point": "",
+        "alternate_recipient_name": "",
+        "alternate_recipient_phone": "",
+        "neighborhood": "Itaim Bibi",
+        "city": "São Paulo",
+        "state": "SP",
+        "postal_code": "04538132",
+        "address_type": "work",
+        "is_default": false,
+        "created_at": "2026-09-18T16:30:13.350850-03:00"
+      }
+    ]
+  }
+}
