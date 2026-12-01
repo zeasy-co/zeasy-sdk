@@ -3,7 +3,8 @@
   "entryPoints": [
     "src/index.ts",
     "src/bff.ts",
-    "src/browser.ts"
+    "src/browser.ts",
+    "src/selection/index.ts"
   ],
   "tsconfig": "tsconfig.json",
   "out": "docs/guia/referencia",

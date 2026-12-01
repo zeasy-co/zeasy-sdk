@@ -60,7 +60,7 @@ Antes de colocar na sacola, cote. A cotação calcula o total com adicionais, co
 import type { LineInput } from '@zeasy-co/sdk';
 
 const linha: LineInput = {
-  sku_id: product.skus[0].id,
+  sku_id: product.skus.find((sku) => sku.available)!.id,
   quantity: 2,
   customizations: [{ choice_id: 'id-da-opcao', units: 1 }],
   components: [],
@@ -72,6 +72,8 @@ const cotacao = await storefront.product.quote(product.id, [linha], {
 });
 console.log(cotacao.batch_total, cotacao.lines[0].unit_price);
 ```
+
+Com variações, combos ou adicionais obrigatórios, não escolha o SKU na mão: use o módulo de [Variações e opções](./variacoes.md), que resolve o SKU e monta as linhas.
 
 Se faltar uma escolha obrigatória, a API responde com `CUSTOMIZATION_MIN_NOT_MET` (adicionais) ou `BUNDLE_SLOT_MIN_NOT_MET` (combo), e o `fieldPath` aponta a linha e o campo. Mostre a mensagem e peça a escolha.
 
