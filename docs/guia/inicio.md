@@ -27,32 +27,32 @@ npm install @zeasy-co/sdk
 ## Primeira chamada
 
 ```ts
-import { createZeasy } from '@zeasy-co/sdk';
+import { createStorefront } from '@zeasy-co/sdk';
 
-const zeasy = createZeasy({
+const storefront = createStorefront({
   baseUrl: process.env.ZEASY_API_URL!,
   apiKey: process.env.ZEASY_API_KEY!,
   businessSlug: process.env.ZEASY_BUSINESS_SLUG!,
 });
 
-const context = await zeasy.context.get();
+const context = await storefront.context.retrieve();
 console.log(context.business.name, context.brand.primary_color);
 
-const produtos = await zeasy.catalog.listAll();
+const produtos = await storefront.product.listAll();
 console.log(`${produtos.length} produtos`);
 ```
 
-`context.get()` devolve o nome e os dados da loja, a marca (logo, cores, fonte, redes sociais) e o estado do canal. Use a marca para montar o seu layout com as cores do lojista.
+`context.retrieve()` devolve o nome e os dados da loja, a marca (logo, cores, fonte, redes sociais) e o estado do canal. Use a marca para montar o seu layout com as cores do lojista.
 
 ## Se algo falhar
 
 Toda falha da API chega como `ZeasyError`, com `code`, `status` e `requestId`:
 
 ```ts
-import { createZeasy, isZeasyError } from '@zeasy-co/sdk';
+import { createStorefront, isZeasyError } from '@zeasy-co/sdk';
 
 try {
-  await zeasy.context.get();
+  await storefront.context.retrieve();
 } catch (error) {
   if (isZeasyError(error) && error.code === 'APP_IDENTITY_REQUIRED') {
     console.error('A credencial está errada, revogada ou sem escopo.');

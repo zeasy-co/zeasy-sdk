@@ -15,7 +15,7 @@ export interface ProfileChanges {
 
 export function customerModule(transport: Transport, businessSlug: string, session?: string) {
   return {
-    me(): Promise<CustomerProfile> {
+    retrieve(): Promise<CustomerProfile> {
       return transport.request<CustomerProfile>({ method: 'GET', path: '/api/v1/store/customers/me/', query: { business_slug: businessSlug }, session });
     },
 
@@ -30,33 +30,33 @@ export function customerModule(transport: Transport, businessSlug: string, sessi
       return response.data;
     },
 
-    addresses: {
-      list(options: { page?: number; pageSize?: number } = {}): Promise<AddressPage> {
-        return transport.request<AddressPage>({
-          method: 'GET',
-          path: '/api/v1/store/addresses/',
-          query: { page: options.page, page_size: options.pageSize ?? 100 },
-          session,
-        });
-      },
-      create(input: AddressInput): Promise<AddressBookEntry> {
-        return transport.request<AddressBookEntry>({ method: 'POST', path: '/api/v1/store/addresses/', body: input, session });
-      },
-      async remove(addressId: number): Promise<void> {
-        await transport.request<null>({ method: 'DELETE', path: `/api/v1/store/addresses/${addressId}/`, session });
-      },
-      setDefault(addressId: number): Promise<unknown> {
-        return transport.request<unknown>({ method: 'POST', path: `/api/v1/store/addresses/${addressId}/set_default/`, body: {}, session });
-      },
+    listAddress(options: { page?: number; pageSize?: number } = {}): Promise<AddressPage> {
+      return transport.request<AddressPage>({
+        method: 'GET',
+        path: '/api/v1/store/addresses/',
+        query: { page: options.page, page_size: options.pageSize ?? 100 },
+        session,
+      });
     },
 
-    cards: {
-      list(): Promise<SavedCard[]> {
-        return transport.request<SavedCard[]>({ method: 'GET', path: '/api/v1/store/cards/', session });
-      },
-      async remove(cardId: string): Promise<void> {
-        await transport.request<null>({ method: 'DELETE', path: `/api/v1/store/cards/${encodeURIComponent(cardId)}/`, session });
-      },
+    createAddress(input: AddressInput): Promise<AddressBookEntry> {
+      return transport.request<AddressBookEntry>({ method: 'POST', path: '/api/v1/store/addresses/', body: input, session });
+    },
+
+    async deleteAddress(addressId: number): Promise<void> {
+      await transport.request<null>({ method: 'DELETE', path: `/api/v1/store/addresses/${addressId}/`, session });
+    },
+
+    setDefaultAddress(addressId: number): Promise<unknown> {
+      return transport.request<unknown>({ method: 'POST', path: `/api/v1/store/addresses/${addressId}/set_default/`, body: {}, session });
+    },
+
+    listCard(): Promise<SavedCard[]> {
+      return transport.request<SavedCard[]>({ method: 'GET', path: '/api/v1/store/cards/', session });
+    },
+
+    async deleteCard(cardId: string): Promise<void> {
+      await transport.request<null>({ method: 'DELETE', path: `/api/v1/store/cards/${encodeURIComponent(cardId)}/`, session });
     },
   };
 }

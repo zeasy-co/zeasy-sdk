@@ -18,7 +18,7 @@ Toda falha chega como \`ZeasyError\`. Decida pelo \`code\`, nunca pelo texto da 
 import { isZeasyError } from '@zeasy-co/sdk';
 
 try {
-  await me.orders.lines.add(orderId, batch, quote);
+  await shopper.cart.createLineItems(cartId, batch, quote);
 } catch (error) {
   if (!isZeasyError(error)) throw error;
   console.error(error.code, error.status, error.fieldPath, error.context, error.requestId);

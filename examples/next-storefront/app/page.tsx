@@ -1,10 +1,10 @@
-import { zeasy } from '../lib/zeasy';
+import { storefront } from '../lib/zeasy';
 import { Storefront } from './storefront';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [context, products] = await Promise.all([zeasy.context.get(), zeasy.catalog.listAll()]);
+  const [context, products] = await Promise.all([storefront.context.retrieve(), storefront.product.listAll()]);
   const items = products.filter((p) => p.available).map((p) => ({ id: p.id, name: p.name, price: p.price, orderable: p.skus.every((s) => !s.bundle) && p.customization_groups.every((g) => !g.is_required), skuId: p.skus.find((s) => s.available)?.id ?? null }));
 
   return (

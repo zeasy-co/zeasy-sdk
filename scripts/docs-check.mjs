@@ -6,13 +6,14 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const guideDir = `${root}docs/guia/`;
 const work = `${root}.docs-check/`;
 
-const PREAMBLE = `import type { Zeasy as __Zeasy, ZeasySession as __Session, CatalogItem as __Item, LineBatch as __Batch, BatchQuote as __Quote } from '@zeasy-co/sdk';
-declare const zeasy: __Zeasy;
-declare const me: __Session;
+const PREAMBLE = `import type { Storefront as __Storefront, StorefrontSession as __Session, CatalogItem as __Item, LineBatch as __Batch, BatchQuote as __Quote } from '@zeasy-co/sdk';
+declare const storefront: __Storefront;
+declare const shopper: __Session;
 declare const product: __Item;
 declare const batch: __Batch;
 declare const quote: __Quote;
 declare const orderId: string;
+declare const cartId: string;
 declare const lineId: string;
 declare const addressId: number;
 declare const email: string;

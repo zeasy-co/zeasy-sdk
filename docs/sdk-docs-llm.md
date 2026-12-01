@@ -31,7 +31,7 @@ Requer Node 22 ou superior. O pacote tem três entradas: `@zeasy-co/sdk` (servid
 
 ## Fluxo geral
 
-catálogo → login → sacola → entrega → cupom → pagamento → acompanhamento. Cada seção abaixo traz o código desse passo. Nos trechos, `zeasy` é o cliente de servidor e `me` é o cliente preso à sessão do comprador (`zeasy.withSession(token)`).
+catálogo → login → sacola → entrega → cupom → pagamento → acompanhamento. Cada seção abaixo traz o código desse passo. Nos trechos, `zeasy` é o cliente de servidor e `me` é o cliente preso à sessão do comprador (`storefront.withSession(token)`).
 
 ---
 
@@ -56,32 +56,32 @@ npm install @zeasy-co/sdk
 ## Primeira chamada
 
 ```ts
-import { createZeasy } from '@zeasy-co/sdk';
+import { createStorefront } from '@zeasy-co/sdk';
 
-const zeasy = createZeasy({
+const storefront = createStorefront({
   baseUrl: process.env.ZEASY_API_URL!,
   apiKey: process.env.ZEASY_API_KEY!,
   businessSlug: process.env.ZEASY_BUSINESS_SLUG!,
 });
 
-const context = await zeasy.context.get();
+const context = await storefront.context.retrieve();
 console.log(context.business.name, context.brand.primary_color);
 
-const produtos = await zeasy.catalog.listAll();
+const produtos = await storefront.product.listAll();
 console.log(`${produtos.length} produtos`);
 ```
 
-`context.get()` devolve o nome e os dados da loja, a marca (logo, cores, fonte, redes sociais) e o estado do canal. Use a marca para montar o seu layout com as cores do lojista.
+`context.retrieve()` devolve o nome e os dados da loja, a marca (logo, cores, fonte, redes sociais) e o estado do canal. Use a marca para montar o seu layout com as cores do lojista.
 
 ## Se algo falhar
 
 Toda falha da API chega como `ZeasyError`, com `code`, `status` e `requestId`:
 
 ```ts
-import { createZeasy, isZeasyError } from '@zeasy-co/sdk';
+import { createStorefront, isZeasyError } from '@zeasy-co/sdk';
 
 try {
-  await zeasy.context.get();
+  await storefront.context.retrieve();
 } catch (error) {
   if (isZeasyError(error) && error.code === 'APP_IDENTITY_REQUIRED') {
     console.error('A credencial está errada, revogada ou sem escopo.');
@@ -106,28 +106,28 @@ O catálogo é público: não exige comprador logado. O que aparece é o que o l
 ## Listar
 
 ```ts
-const pagina = await zeasy.catalog.list({ search: 'burger', page: 1, pageSize: 50 });
+const pagina = await storefront.product.list({ search: 'burger', page: 1, pageSize: 50 });
 console.log(pagina.count, pagina.results.length);
 
-const todos = await zeasy.catalog.listAll();
-const destaques = await zeasy.catalog.listAll({ isHighlight: true });
+const todos = await storefront.product.listAll();
+const destaques = await storefront.product.listAll({ isHighlight: true });
 
-for await (const produto of zeasy.catalog.iterate()) {
+for await (const produto of storefront.product.iterate()) {
   console.log(produto.name);
 }
 
-const maisVendidos = await zeasy.catalog.bestSellers({ limit: 5 });
+const maisVendidos = await storefront.product.listBestSellers({ limit: 5 });
 console.log(maisVendidos.map((p) => p.is_best_seller));
 ```
 
 - `list` devolve uma página (`pageSize` até 100).
 - `listAll` e `iterate` percorrem todas as páginas. Em catálogo grande, prefira `iterate` ou páginas para não carregar tudo na memória.
-- `bestSellers` traz primeiro os produtos destacados pelo lojista e depois os mais vendidos; a lista pode ter mais itens que `limit` quando há muitos destaques.
+- `listBestSellers` traz primeiro os produtos destacados pelo lojista e depois os mais vendidos; a lista pode ter mais itens que `limit` quando há muitos destaques.
 
 ## Um produto
 
 ```ts
-const item = await zeasy.catalog.get(product.id);
+const item = await storefront.product.retrieve(product.id);
 
 console.log(item.name, item.price, item.compare_at_price, item.available);
 for (const sku of item.skus) {
@@ -162,7 +162,7 @@ const linha: LineInput = {
   observation: 'Sem cebola',
 };
 
-const cotacao = await zeasy.catalog.quote(product.id, [linha], {
+const cotacao = await storefront.product.quote(product.id, [linha], {
   catalogVersion: product.catalog_configuration_version,
 });
 console.log(cotacao.batch_total, cotacao.lines[0].unit_price);
@@ -183,7 +183,7 @@ Não existe compra anônima: o pedido pertence a um comprador. A entrada é por 
 ## Como a loja identifica o comprador
 
 ```ts
-const config = await zeasy.auth.config();
+const config = await storefront.auth.retrieveConfig();
 console.log(config.login_identity_kind, config.signup_allowed);
 ```
 
@@ -192,16 +192,16 @@ console.log(config.login_identity_kind, config.signup_allowed);
 ## Entrar
 
 ```ts
-await zeasy.auth.sendLoginCode({ email });
-const { customer, session, setCookie } = await zeasy.auth.verifyLoginCode({ email }, code);
+await storefront.auth.sendLoginCode({ email });
+const { customer, session, setCookie } = await storefront.auth.verifyLoginCode({ email }, code);
 console.log(customer.name, setCookie.length);
 ```
 
 ## Cadastrar
 
 ```ts
-await zeasy.auth.sendSignupCode({ email }, 'Maria Souza');
-const entrada = await zeasy.auth.verifySignupCode({ email }, code, 'Maria Souza');
+await storefront.auth.sendSignupCode({ email }, 'Maria Souza');
+const entrada = await storefront.auth.verifySignupCode({ email }, code, 'Maria Souza');
 console.log(entrada.customer.id);
 ```
 
@@ -220,12 +220,12 @@ Se o contato não existe, o login responde `CUSTOMER_NOT_FOUND`: ofereça o cada
 Com a sessão você cria o cliente do comprador. O SDK não guarda estado: cada cliente nasce preso a um token.
 
 ```ts
-const eu = zeasy.withSession(sessionToken);
-const perfil = await eu.customer.me();
+const eu = storefront.withSession(sessionToken);
+const perfil = await eu.customer.retrieve();
 console.log(perfil.email, perfil.addresses.length);
 ```
 
-> **Dica:** Usando o BFF (seção correspondente), você não lida com token nem com cookie: o BFF guarda a sessão num cookie `HttpOnly` e o navegador usa `createZeasyBrowser`. Esta página descreve o caminho de servidor, para quem gerencia a sessão por conta própria.
+> **Dica:** Usando o BFF (seção correspondente), você não lida com token nem com cookie: o BFF guarda a sessão num cookie `HttpOnly` e o navegador usa `createBrowserStorefront`. Esta página descreve o caminho de servidor, para quem gerencia a sessão por conta própria.
 
 ### Guardar a sessão no seu servidor
 
@@ -237,8 +237,8 @@ import { sessionFromCookie } from '@zeasy-co/sdk';
 async function pedidoAtual(request: Request) {
   const token = sessionFromCookie(request.headers.get('cookie'));
   if (!token) return null;
-  const { order } = await zeasy.withSession(token).orders.getOrCreate();
-  return order;
+  const { cart } = await storefront.withSession(token).cart.retrieve();
+  return cart;
 }
 ```
 
@@ -247,9 +247,9 @@ Se repassar o `Set-Cookie` da API ao navegador, troque o `Path` e remova o `Doma
 ## Dados do comprador
 
 ```ts
-await me.customer.update({ name: 'Maria Souza' });
+await shopper.customer.update({ name: 'Maria Souza' });
 
-const endereco = await me.customer.addresses.create({
+const endereco = await shopper.customer.createAddress({
   postal_code: '01419001',
   street: 'Rua das Camélias',
   number: '420',
@@ -260,9 +260,9 @@ const endereco = await me.customer.addresses.create({
 });
 console.log(endereco.id);
 
-const lista = await me.customer.addresses.list();
+const lista = await shopper.customer.listAddress();
 console.log(lista.results.length);
-await me.customer.addresses.setDefault(addressId);
+await shopper.customer.setDefaultAddress(addressId);
 ```
 
 A API não deixa remover o único endereço cadastrado (`VALIDATION_ERROR`).
@@ -270,7 +270,7 @@ A API não deixa remover o único endereço cadastrado (`VALIDATION_ERROR`).
 ## Sair
 
 ```ts
-const saida = await me.auth.logout();
+const saida = await shopper.auth.logout();
 console.log(saida.setCookie);
 ```
 
@@ -286,19 +286,19 @@ Sacola (seção correspondente).
 
 A sacola **é** o pedido aberto do comprador. Existe no máximo um por comprador e loja, compartilhado com os outros canais da Zeasy: se o comprador começou pelo WhatsApp e continua na sua vitrine, os itens estão lá.
 
-## Obter o pedido aberto
+## Obter a sacola aberta
 
 ```ts
-const { order, warnings } = await me.orders.getOrCreate();
-console.log(order.order_id, order.lines.length, order.amount_value, warnings);
+const { cart, warnings } = await shopper.cart.retrieve();
+console.log(cart.order_id, cart.lines.length, cart.amount_value, warnings);
 ```
 
-`getOrCreate` devolve o pedido aberto ou cria um. Se o comprador chegou com itens na sacola local, envie-os na mesma chamada:
+`cart.retrieve` devolve a sacola aberta ou cria um. Se o comprador chegou com itens na sacola local, envie-os na mesma chamada:
 
 ```ts
 const lote = { lines: [{ sku_id: product.skus[0].id, quantity: 1, customizations: [], components: [] }] };
-const { order } = await me.orders.getOrCreate({ batches: [lote], idempotencyKey: 'sacola-inicial-maria' });
-console.log(order.lines.length);
+const { cart } = await shopper.cart.retrieve({ batches: [lote], idempotencyKey: 'sacola-inicial-maria' });
+console.log(cart.lines.length);
 ```
 
 Com `batches`, a chamada leva `Idempotency-Key`. Repetir com a mesma chave **não duplica** os itens, então é seguro reenviar depois de uma falha de rede. Sem `idempotencyKey`, o SDK gera uma nova a cada chamada.
@@ -308,10 +308,10 @@ Com `batches`, a chamada leva `Idempotency-Key`. Repetir com a mesma chave **nã
 Gravar sempre parte de uma cotação. A cotação carrega as versões de catálogo e de preço que você viu; se algo mudar até a gravação, a API recusa em vez de cobrar um valor diferente.
 
 ```ts
-const cotacao = await me.orders.lines.preview(orderId, batch);
+const cotacao = await shopper.cart.quoteLineItems(cartId, batch);
 console.log(cotacao.batch_total);
 
-const resultado = await me.orders.lines.add(orderId, batch, cotacao);
+const resultado = await shopper.cart.createLineItems(cartId, batch, cotacao);
 console.log(resultado.order_line_ids, resultado.data.subtotal, resultado.warnings);
 ```
 
@@ -321,10 +321,10 @@ Se o preço mudou, a gravação falha com `PRICE_CHANGED`. Cote de novo, mostre 
 import { isZeasyError } from '@zeasy-co/sdk';
 
 try {
-  await me.orders.lines.add(orderId, batch, quote);
+  await shopper.cart.createLineItems(cartId, batch, quote);
 } catch (error) {
   if (isZeasyError(error) && error.code === 'PRICE_CHANGED') {
-    const nova = await me.orders.lines.preview(orderId, batch);
+    const nova = await shopper.cart.quoteLineItems(cartId, batch);
     console.log('Novo total', nova.batch_total);
   } else {
     throw error;
@@ -337,15 +337,15 @@ try {
 ```ts
 const draft = { quantity: 3, customizations: [], components: [] };
 
-const edicao = await me.orders.lines.previewEdit(orderId, lineId, draft);
-await me.orders.lines.update(lineId, draft, edicao);
+const edicao = await shopper.cart.quoteLineItemUpdate(cartId, lineId, draft);
+await shopper.cart.updateLineItem(lineId, draft, edicao);
 
-await me.orders.lines.remove(orderId, lineId);
-await me.orders.lines.removeMany(orderId, [lineId]);
-await me.orders.lines.clear(orderId);
+await shopper.cart.deleteLineItem(cartId, lineId);
+await shopper.cart.deleteLineItems(cartId, [lineId]);
+await shopper.cart.clearLineItems(cartId);
 ```
 
-`update` usa a versão da linha vinda de `previewEdit`; se outra aba alterou a linha, a API responde `CONCURRENT_MODIFICATION`: recarregue o pedido e refaça.
+`updateLineItem` usa a versão da linha vinda de `quoteLineItemUpdate`; se outra aba alterou a linha, a API responde `CONCURRENT_MODIFICATION`: recarregue o pedido e refaça.
 
 Toda gravação aceita `{ idempotencyKey }`. Sem ela, o SDK gera uma por chamada.
 
@@ -356,10 +356,10 @@ Toda gravação aceita `{ idempotencyKey }`. Sem ela, o SDK gera uma por chamada
 ## Ler e cancelar
 
 ```ts
-const atual = await me.orders.get(orderId);
+const atual = await shopper.order.retrieve(orderId);
 console.log(atual.lines.map((l) => `${l.quantity}x ${l.product_name}`));
 
-await me.orders.cancel(orderId);
+await shopper.order.cancel(orderId);
 ```
 
 ## Próximo passo
@@ -375,8 +375,8 @@ O frete é **sempre calculado pela Zeasy**. O SDK só pede as opções e aplica 
 ## Entrega ou retirada
 
 ```ts
-await me.orders.update(orderId, { order_type: 'delivery' });
-await me.orders.update(orderId, { order_type: 'pickup' });
+await shopper.cart.update(cartId, { order_type: 'delivery' });
+await shopper.cart.update(cartId, { order_type: 'pickup' });
 ```
 
 Na retirada, os pontos estão em `order.business.pickup_locations`. A entrega só se aplica a pedido do tipo `delivery`. Defina o tipo do pedido (`delivery` ou `pickup`) antes de pedir as opções de entrega.
@@ -384,7 +384,7 @@ Na retirada, os pontos estão em `order.business.pickup_locations`. A entrega s�
 ## Endereço do pedido
 
 ```ts
-const { address, auto_selected } = await me.delivery.addAddress(orderId, {
+const { address, auto_selected } = await shopper.cart.createAddress(cartId, {
   address_type: 'home',
   postal_code: '01419001',
   street: 'Rua das Camélias',
@@ -399,23 +399,23 @@ console.log(address.id, auto_selected);
 `auto_selected` diz se o endereço já virou o endereço de entrega do pedido. Para usar um endereço que o comprador já tinha, escolha-o:
 
 ```ts
-await me.orders.update(orderId, { delivery_address_id: addressId });
+await shopper.cart.update(cartId, { delivery_address_id: addressId });
 ```
 
 ## Opções e aplicação
 
 ```ts
-const { options, distance_km } = await me.delivery.options(orderId);
+const { options, distance_km } = await shopper.cart.listShippingOptions(cartId);
 console.log(distance_km);
 
 for (const opcao of options) {
   console.log(opcao.type_display, opcao.fee, opcao.estimated_time);
 }
 
-const pedido = await me.delivery.apply(orderId, { id: options[0].id, rule_id: options[0].rule_id });
+const pedido = await shopper.cart.addShippingMethod(cartId, { id: options[0].id, rule_id: options[0].rule_id });
 console.log(pedido.delivery_fee, pedido.amount_value);
 
-await me.delivery.discard(orderId);
+await shopper.cart.deleteShippingMethod(cartId);
 ```
 
 - Sem endereço no pedido, `options` responde `DELIVERY_OPTIONS_UNAVAILABLE`: peça o endereço antes.
@@ -433,7 +433,7 @@ Cupom (seção correspondente).
 ## Cupons do comprador
 
 ```ts
-const { coupons, points_balance } = await me.coupons.list(orderId);
+const { coupons, points_balance } = await shopper.cart.listPromotions(cartId);
 
 for (const cupom of coupons) {
   console.log(cupom.code, cupom.discount_display, cupom.eligible, cupom.blocked_reason);
@@ -446,10 +446,10 @@ Cada cupom informa se vale para este pedido (`eligible`) e, quando não vale, o 
 ## Aplicar e remover
 
 ```ts
-const comCupom = await me.coupons.apply(orderId, 'ZEASY10');
+const comCupom = await shopper.cart.addPromotion(cartId, 'ZEASY10');
 console.log(comCupom.discount, comCupom.amount_value);
 
-const semCupom = await me.coupons.remove(orderId);
+const semCupom = await shopper.cart.removePromotion(cartId);
 console.log(semCupom.discount);
 ```
 
@@ -467,13 +467,13 @@ O pagamento tem dois caminhos, conforme o que o lojista aceita:
 
 | Caminho | Quando | Como |
 |---|---|---|
-| **Na entrega** (dinheiro, maquininha) | forma marcada `on_delivery` | `checkout.confirm` |
-| **Online** (Pix, cartão) | forma marcada `in_checkout` | `payment.pix` ou `payment.card` |
+| **Na entrega** (dinheiro, maquininha) | forma marcada `on_delivery` | `cart.complete` |
+| **Online** (Pix, cartão) | forma marcada `in_checkout` | `payment.createPix` ou `payment.createCard` |
 
 ## Formas de pagamento
 
 ```ts
-const pedido = await me.orders.get(orderId);
+const pedido = await shopper.order.retrieve(orderId);
 
 for (const forma of pedido.payment_methods) {
   console.log(forma.id, forma.payment_type, forma.on_delivery, forma.in_checkout, forma.max_installments);
@@ -485,7 +485,7 @@ for (const forma of pedido.payment_methods) {
 Escolha a forma no pedido:
 
 ```ts
-await me.orders.update(orderId, { payment: paymentMethodId, pay_on_delivery: true, notes: 'Troco para R$ 100' });
+await shopper.cart.update(cartId, { payment: paymentMethodId, pay_on_delivery: true, notes: 'Troco para R$ 100' });
 ```
 
 ## Dados que faltam do comprador
@@ -493,10 +493,10 @@ await me.orders.update(orderId, { payment: paymentMethodId, pay_on_delivery: tru
 A exigência varia por operação: confirmar o pedido pede telefone e e-mail; pagar online pede também CPF ou CNPJ. Pergunte à API o que falta e peça **só isso**:
 
 ```ts
-const { missing_fields } = await me.checkout.requirements(orderId, 'start_online_payment');
+const { missing_fields } = await shopper.cart.retrieveRequirements(cartId, 'start_online_payment');
 
 if (missing_fields.length > 0) {
-  await me.checkout.fillCustomerFields(orderId, { phone: '11999998888', document: '12345678909' });
+  await shopper.cart.updateCustomerFields(cartId, { phone: '11999998888', document: '12345678909' });
 }
 ```
 
@@ -505,7 +505,7 @@ As operações são `confirm_order`, `confirm_pay_on_delivery` e `start_online_p
 ## Confirmar sem pagamento online
 
 ```ts
-const enviado = await me.checkout.confirm(orderId);
+const enviado = await shopper.cart.complete(cartId);
 console.log(enviado.is_enabled, enviado.fulfillment_status);
 ```
 
@@ -514,14 +514,14 @@ console.log(enviado.is_enabled, enviado.fulfillment_status);
 ## Pix
 
 ```ts
-const cobranca = await me.payment.pix(orderId, { idempotencyKey: tentativaId });
+const cobranca = await shopper.payment.createPix(cartId, { idempotencyKey: tentativaId });
 console.log(cobranca.qr_code_data, cobranca.expires_at);
 ```
 
 Mostre o QR Code (`qr_code_image_url`) ou o código copia e cola (`qr_code_data`) e acompanhe o pagamento:
 
 ```ts
-const situacao = await me.payment.status(orderId);
+const situacao = await shopper.payment.retrieveStatus(cartId);
 console.log(situacao.payment_status, situacao.transaction?.status);
 ```
 
@@ -530,7 +530,7 @@ Repita `status` a cada poucos segundos até `payment_status` ser `paid` (ou a tr
 ## Cartão
 
 ```ts
-const resultado = await me.payment.card(
+const resultado = await shopper.payment.createCard(
   orderId,
   {
     installments: 1,
@@ -540,7 +540,7 @@ const resultado = await me.payment.card(
 );
 console.log(resultado.status);
 
-await me.payment.card(orderId, { installments: 1, card_id: cartaoSalvoId }, { idempotencyKey: outraTentativaId });
+await shopper.payment.createCard(cartId, { installments: 1, card_id: cartaoSalvoId }, { idempotencyKey: outraTentativaId });
 ```
 
 > **Atenção:** Número e CVV do cartão passam pelo seu servidor. Não registre o corpo da requisição em log, não grave o cartão e não envie o cartão a serviço de monitoramento.
@@ -555,7 +555,7 @@ Em cobrança, o SDK **não** gera a chave por você. Uma chave nova a cada chama
 
 ```ts
 const tentativa = crypto.randomUUID();
-await me.payment.pix(orderId, { idempotencyKey: tentativa });
+await shopper.payment.createPix(cartId, { idempotencyKey: tentativa });
 ```
 
 ## Próximo passo
@@ -571,7 +571,7 @@ Depois do envio, o pedido segue pelo painel do lojista e o status chega pela API
 ## Status do pedido
 
 ```ts
-const pedido = await me.orders.get(orderId);
+const pedido = await shopper.order.retrieve(orderId);
 console.log(pedido.fulfillment_status, pedido.payment_status);
 ```
 
@@ -586,12 +586,12 @@ console.log(pedido.fulfillment_status, pedido.payment_status);
 
 `payment_status` é `pending`, `paid`, `failed` ou `refunded`.
 
-Para acompanhar sem baixar o pedido inteiro, use `payment.status`, que devolve os dois status e se o pedido ainda pode ser alterado (`is_editable`).
+Para acompanhar sem baixar o pedido inteiro, use `payment.retrieveStatus`, que devolve os dois status e se o pedido ainda pode ser alterado (`is_editable`).
 
 ## Cancelar
 
 ```ts
-const cancelado = await me.orders.cancel(orderId);
+const cancelado = await shopper.order.cancel(orderId);
 console.log(cancelado.message);
 ```
 
@@ -600,7 +600,7 @@ O cancelamento depende do estado do pedido; se não for possível, a API respond
 ## Histórico do comprador
 
 ```ts
-const perfil = await me.customer.me();
+const perfil = await shopper.customer.retrieve();
 for (const recente of perfil.recent_orders) {
   console.log(recente.order_id, recente.fulfillment_status, recente.total);
 }
@@ -609,9 +609,9 @@ for (const recente of perfil.recent_orders) {
 ## Avaliação
 
 ```ts
-await me.feedback.rate(orderId, 'great', { reasons: ['fast_and_practical', 'easy_to_buy'] });
-await me.feedback.rate(orderId, 'poor', { comment: 'Chegou frio.' });
-await me.feedback.rate(orderId, 'ok');
+await shopper.order.createFeedback(orderId, 'great', { reasons: ['fast_and_practical', 'easy_to_buy'] });
+await shopper.order.createFeedback(orderId, 'poor', { comment: 'Chegou frio.' });
+await shopper.order.createFeedback(orderId, 'ok');
 ```
 
 - `great` exige `reasons`; `comment` só vale para `poor`.
@@ -621,7 +621,7 @@ await me.feedback.rate(orderId, 'ok');
 ## Relato de problema
 
 ```ts
-await me.feedback.reportProblem({ category: 'delivery', message: 'O entregador não encontrou o endereço.', screen: 'pedido' });
+await shopper.problemReport.create({ category: 'delivery', message: 'O entregador não encontrou o endereço.', screen: 'pedido' });
 ```
 
 Categorias: `order`, `payment`, `catalog`, `delivery` e `other`. A mensagem tem de 10 a 2000 caracteres.
@@ -673,13 +673,13 @@ O handler recebe um `Request` e devolve um `Response`; funciona em qualquer fram
 ## Usar no navegador
 
 ```ts
-import { createZeasyBrowser, isZeasyError } from '@zeasy-co/sdk/browser';
+import { createBrowserStorefront, isZeasyError } from '@zeasy-co/sdk/browser';
 
-const zeasy = createZeasyBrowser({ basePath: '/api/zeasy' });
+const storefront = createBrowserStorefront({ basePath: '/api/zeasy' });
 
 async function entrar(email: string, code: string) {
   try {
-    const { customer } = await zeasy.auth.verifyLoginCode({ email }, code);
+    const { customer } = await storefront.auth.verifyLoginCode({ email }, code);
     return customer;
   } catch (error) {
     if (isZeasyError(error) && error.code === 'OTP_INVALID') return null;
@@ -689,16 +689,16 @@ async function entrar(email: string, code: string) {
 
 async function adicionar(skuId: string) {
   const lote = { lines: [{ sku_id: skuId, quantity: 1, customizations: [], components: [] }] };
-  const { order } = await zeasy.orders.getOrCreate({ batches: [lote] });
-  return order;
+  const { cart } = await storefront.cart.retrieve({ batches: [lote] });
+  return cart;
 }
 ```
 
-O cliente de navegador tem os mesmos módulos do cliente de servidor (`catalog`, `auth`, `customer`, `orders`, `delivery`, `coupons`, `checkout`, `payment`, `feedback`), mas **sem `withSession`**: a sessão é o cookie, que o navegador envia sozinho. `verifyLoginCode` e `verifySignupCode` devolvem só o `customer`.
+O cliente de navegador tem os mesmos módulos do cliente de servidor (`product`, `auth`, `customer`, `cart`, `order`, `payment`, `problemReport`), mas **sem `withSession`**: a sessão é o cookie, que o navegador envia sozinho. `verifyLoginCode` e `verifySignupCode` devolvem só o `customer`.
 
 ## Misturar servidor e navegador
 
-Páginas de catálogo se beneficiam de renderização no servidor (SEO, velocidade): use `createZeasy` nos componentes de servidor. Ações do comprador (login, sacola, pagamento) rodam no navegador com `createZeasyBrowser`.
+Páginas de catálogo se beneficiam de renderização no servidor (SEO, velocidade): use `createStorefront` nos componentes de servidor. Ações do comprador (login, sacola, pagamento) rodam no navegador com `createBrowserStorefront`.
 
 O repositório do SDK traz um exemplo completo em `examples/next-storefront`.
 
@@ -720,7 +720,7 @@ Toda falha chega como `ZeasyError`. Decida pelo `code`, nunca pelo texto da `mes
 import { isZeasyError } from '@zeasy-co/sdk';
 
 try {
-  await me.orders.lines.add(orderId, batch, quote);
+  await shopper.cart.createLineItems(cartId, batch, quote);
 } catch (error) {
   if (!isZeasyError(error)) throw error;
   console.error(error.code, error.status, error.fieldPath, error.context, error.requestId);
@@ -761,12 +761,12 @@ Os mesmos códigos estão no objeto `errorCodes` do SDK, para você usar no cód
 | `CUSTOMER_PHONE_TAKEN` | O telefone já pertence a outra conta. | Peça outro telefone ou leve o comprador a entrar na conta dele. |
 | `CUSTOMER_FIELD_INVALID` | Um campo do cadastro é inválido (`fieldPath` diz qual). | Mostre `message` junto ao campo. |
 | `CUSTOMER_FIELD_NOT_EDITABLE` | Este campo não pode ser alterado nesta sessão. | Não ofereça a edição deste campo. |
-| `CUSTOMER_FIELDS_REQUIRED` | Faltam dados do cadastro para a operação (`context.missing_fields`). | Peça só os campos devolvidos, grave com `checkout.fillCustomerFields` e repita. |
+| `CUSTOMER_FIELDS_REQUIRED` | Faltam dados do cadastro para a operação (`context.missing_fields`). | Peça só os campos devolvidos, grave com `cart.updateCustomerFields` e repita. |
 | `SESSION_BUSINESS_MISMATCH` | A sessão é de outra loja. | Descarte a sessão e leve ao login. |
 | `SESSION_SCOPE_FORBIDDEN` | A sessão só vale para um pedido e não permite esta ação. | Leve o comprador ao login completo. |
 | `SESSION_CONFLICT` | O navegador já tem a sessão de outro cliente. | Peça para encerrar a sessão atual antes de continuar. |
-| `ORDER_NOT_FOUND` | O pedido não existe ou não é deste comprador. | Busque o pedido aberto com `orders.getOrCreate()`. |
-| `ORDER_ACCESS_DENIED` | O comprador não tem acesso a este pedido. | Busque o pedido aberto com `orders.getOrCreate()`. |
+| `ORDER_NOT_FOUND` | O pedido não existe ou não é deste comprador. | Busque a sacola aberta com `cart.retrieve()`. |
+| `ORDER_ACCESS_DENIED` | O comprador não tem acesso a este pedido. | Busque a sacola aberta com `cart.retrieve()`. |
 | `ORDER_ALREADY_PAID` | O pedido já foi pago. | Vá para o acompanhamento; não cobre de novo. |
 | `PRICE_CHANGED` | O preço mudou entre a cotação e a gravação. | Cote de novo, mostre o valor novo e peça confirmação antes de gravar. |
 | `CONCURRENT_MODIFICATION` | A linha foi alterada em outra aba ou aparelho. | Recarregue o pedido e refaça a alteração. |
@@ -775,7 +775,7 @@ Os mesmos códigos estão no objeto `errorCodes` do SDK, para você usar no cód
 | `BUNDLE_SLOT_MIN_NOT_MET` | Faltam escolhas obrigatórias no combo. | Mostre `message` e exija a escolha do grupo indicado em `context.slot_id`. |
 | `CUSTOMIZATION_MIN_NOT_MET` | Faltam opções obrigatórias do produto. | Mostre `message` e exija a escolha do grupo indicado. |
 | `DELIVERY_OPTIONS_UNAVAILABLE` | Não há opções de entrega para este pedido (por exemplo, sem endereço). | Peça o endereço de entrega antes de listar as opções. |
-| `DELIVERY_NOT_APPLICABLE` | O pedido não é de entrega. | Ajuste `order_type` com `orders.update` antes de aplicar frete. |
+| `DELIVERY_NOT_APPLICABLE` | O pedido não é de entrega. | Ajuste `order_type` com `cart.update` antes de aplicar frete. |
 | `DELIVERY_OPTION_REJECTED` | A opção de entrega escolhida não vale mais. | Liste as opções de novo e peça uma nova escolha. |
 | `COUPON_INVALID` | O cupom não existe ou não vale para este pedido. | Mostre `message` e mantenha o campo aberto. |
 | `PIX_UNAVAILABLE` | A loja não consegue gerar Pix agora. | Ofereça outra forma de pagamento. |
@@ -803,8 +803,8 @@ Assinaturas exatas de tudo que o pacote exporta. Os nomes de tipo abreviados (po
 ### index.d.ts
 
 ```ts
-import { C as ChannelContext, a as CatalogListOptions, b as CatalogPage, c as CatalogItem, L as LineInput, B as BatchQuote, d as Contact, e as CustomerProfile, A as AuthConfig, f as CodeSent, g as CodeDelivery, P as ProfileChanges, h as AddressPage, i as AddressInput, j as AddressBookEntry, S as SavedCard, k as LineBatch, M as MutationOptions, O as OrderDetail, l as OrderWarning, m as OrderChanges, n as OrderMutation, o as LineDraft, D as DeliveryOptions, p as OrderAddressResult, q as AvailableCoupon, r as CustomerOperation, s as CustomerField, t as CustomerFieldsResult, u as ChargeOptions, v as PixCharge, w as CardChargeInput, x as CardCharge, y as PaymentStatusBody, F as FeedbackScore, z as FeedbackReason, E as ProblemCategory } from './payment-DWPtm13g.js';
-export { G as AddressType, H as Brand, I as BundleChoice, J as BundleSlot, K as BusinessAddress, N as BusinessHourRange, Q as CardHolderAddress, R as CatalogCategory, T as ContextBusiness, U as CustomerAddress, V as CustomizationChoice, W as CustomizationGroup, X as DeliveryOption, Y as DiscountInfo, Z as FulfillmentStatus, _ as InputMode, $ as Money, a0 as NewCardData, a1 as OrderLine, a2 as OrderPaymentMethod, a3 as OrderSummary, a4 as OrderType, a5 as PaymentDisclosure, a6 as PaymentDisclosureMethod, a7 as PaymentStatus, a8 as PickupLocation, a9 as ProductImage, aa as ProfileAddress, ab as SalesPolicy, ac as Sku, ad as VariantAxis, ae as ZeasyError, ag as ZeasyErrorInit, af as isZeasyError } from './payment-DWPtm13g.js';
+import { C as ChannelContext, P as ProductListOptions, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as Contact, d as CustomerProfile, A as AuthConfig, e as CodeSent, f as CodeDelivery, g as ProfileChanges, h as AddressPage, i as AddressInput, j as AddressBookEntry, S as SavedCard, k as LineBatch, M as MutationOptions, O as OrderDetail, l as OrderWarning, m as CartChanges, n as OrderMutation, o as LineDraft, D as DeliveryOptions, p as OrderAddressResult, q as AvailableCoupon, r as CustomerOperation, s as CustomerField, t as CustomerFieldsResult, F as FeedbackScore, u as FeedbackReason, v as ChargeOptions, w as PixCharge, x as CardChargeInput, y as CardCharge, z as PaymentStatusBody, E as ProblemCategory } from './payment-DlKPY0Sv.js';
+export { G as AddressType, H as Brand, I as BundleChoice, J as BundleSlot, K as BusinessAddress, N as BusinessHourRange, Q as CardHolderAddress, R as CatalogCategory, T as ContextBusiness, U as CustomerAddress, V as CustomizationChoice, W as CustomizationGroup, X as DeliveryOption, Y as DiscountInfo, Z as FulfillmentStatus, _ as InputMode, $ as Money, a0 as NewCardData, a1 as OrderLine, a2 as OrderPaymentMethod, a3 as OrderSummary, a4 as OrderType, a5 as PaymentDisclosure, a6 as PaymentDisclosureMethod, a7 as PaymentStatus, a8 as PickupLocation, a9 as ProductImage, aa as ProfileAddress, ab as SalesPolicy, ac as Sku, ad as VariantAxis, ae as ZeasyError, ag as ZeasyErrorInit, af as isZeasyError } from './payment-DlKPY0Sv.js';
 
 declare const SESSION_COOKIE = "store_token";
 interface AuthSession<TCustomer = unknown> {
@@ -817,7 +817,7 @@ interface AuthSession<TCustomer = unknown> {
 /** Valor do cookie `store_token` num cabeçalho `Cookie` de requisição. */
 declare function sessionFromCookie(cookieHeader: string | null | undefined): string | null;
 
-interface ZeasyConfig {
+interface StorefrontConfig {
     /** Endereço do backoffice da Zeasy, sem barra final. */
     baseUrl: string;
     /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
@@ -830,18 +830,18 @@ interface ZeasyConfig {
     /** Padrão de 30 segundos por chamada. */
     timeoutMs?: number;
 }
-declare function createZeasy(config: ZeasyConfig): {
+declare function createStorefront(config: StorefrontConfig): {
     context: {
-        get(): Promise<ChannelContext>;
+        retrieve(): Promise<ChannelContext>;
     };
-    catalog: {
-        list: (options?: CatalogListOptions) => Promise<CatalogPage>;
-        iterate: (options?: Omit<CatalogListOptions, "page">) => AsyncGenerator<CatalogItem>;
-        listAll(options?: Omit<CatalogListOptions, "page">): Promise<CatalogItem[]>;
-        bestSellers(options?: {
+    product: {
+        list: (options?: ProductListOptions) => Promise<CatalogPage>;
+        iterate: (options?: Omit<ProductListOptions, "page">) => AsyncGenerator<CatalogItem>;
+        listAll(options?: Omit<ProductListOptions, "page">): Promise<CatalogItem[]>;
+        listBestSellers(options?: {
             limit?: number;
         }): Promise<CatalogItem[]>;
-        get(productId: string): Promise<CatalogItem>;
+        retrieve(productId: string): Promise<CatalogItem>;
         quote(productId: string, lines: LineInput[], options?: {
             catalogVersion?: number;
         }): Promise<BatchQuote>;
@@ -849,10 +849,10 @@ declare function createZeasy(config: ZeasyConfig): {
     auth: {
         verifyLoginCode: (contact: Contact, code: string) => Promise<AuthSession<CustomerProfile>>;
         verifySignupCode: (contact: Contact, code: string, name: string) => Promise<AuthSession<CustomerProfile>>;
-        config(): Promise<AuthConfig>;
+        retrieveConfig(): Promise<AuthConfig>;
         sendLoginCode(contact: Contact): Promise<CodeSent>;
         sendSignupCode(contact: Contact, name: string): Promise<CodeSent>;
-        codeStatus(contact: Contact, purpose: "login" | "signup"): Promise<CodeDelivery>;
+        retrieveCodeStatus(contact: Contact, purpose: "login" | "signup"): Promise<CodeDelivery>;
     };
     /** Cliente preso à sessão de um comprador; o SDK não guarda sessão entre chamadas. */
     withSession(session: string): {
@@ -863,84 +863,74 @@ declare function createZeasy(config: ZeasyConfig): {
             }>;
         };
         customer: {
-            me(): Promise<CustomerProfile>;
+            retrieve(): Promise<CustomerProfile>;
             update(changes: ProfileChanges): Promise<CustomerProfile>;
-            addresses: {
-                list(options?: {
-                    page?: number;
-                    pageSize?: number;
-                }): Promise<AddressPage>;
-                create(input: AddressInput): Promise<AddressBookEntry>;
-                remove(addressId: number): Promise<void>;
-                setDefault(addressId: number): Promise<unknown>;
-            };
-            cards: {
-                list(): Promise<SavedCard[]>;
-                remove(cardId: string): Promise<void>;
-            };
+            listAddress(options?: {
+                page?: number;
+                pageSize?: number;
+            }): Promise<AddressPage>;
+            createAddress(input: AddressInput): Promise<AddressBookEntry>;
+            deleteAddress(addressId: number): Promise<void>;
+            setDefaultAddress(addressId: number): Promise<unknown>;
+            listCard(): Promise<SavedCard[]>;
+            deleteCard(cardId: string): Promise<void>;
         };
-        orders: {
-            getOrCreate(options?: {
+        cart: {
+            retrieve(options?: {
                 batches?: LineBatch[];
             } & MutationOptions): Promise<{
-                order: OrderDetail;
+                cart: OrderDetail;
                 warnings: OrderWarning[];
             }>;
-            get(orderId: string): Promise<OrderDetail>;
-            update(orderId: string, changes: OrderChanges): Promise<OrderDetail>;
-            cancel(orderId: string): Promise<{
-                message: string;
-            }>;
-            lines: {
-                preview(orderId: string, batch: LineBatch): Promise<BatchQuote>;
-                add(orderId: string, batch: LineBatch, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
-                get(lineId: string): Promise<Record<string, unknown>>;
-                previewEdit(orderId: string, lineId: string, draft: LineDraft): Promise<BatchQuote>;
-                update(lineId: string, draft: LineDraft, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
-                remove(orderId: string, lineId: string, options?: MutationOptions): Promise<OrderMutation>;
-                removeMany(orderId: string, lineIds: string[], options?: MutationOptions): Promise<OrderMutation>;
-                clear(orderId: string, options?: MutationOptions): Promise<OrderMutation>;
-            };
-        };
-        delivery: {
-            options(orderId: string): Promise<DeliveryOptions>;
-            apply(orderId: string, option: {
+            update(cartId: string, changes: CartChanges): Promise<OrderDetail>;
+            complete(cartId: string): Promise<OrderDetail>;
+            quoteLineItems(cartId: string, batch: LineBatch): Promise<BatchQuote>;
+            createLineItems(cartId: string, batch: LineBatch, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
+            retrieveLineItem(lineId: string): Promise<Record<string, unknown>>;
+            quoteLineItemUpdate(cartId: string, lineId: string, draft: LineDraft): Promise<BatchQuote>;
+            updateLineItem(lineId: string, draft: LineDraft, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
+            deleteLineItem(cartId: string, lineId: string, options?: MutationOptions): Promise<OrderMutation>;
+            deleteLineItems(cartId: string, lineIds: string[], options?: MutationOptions): Promise<OrderMutation>;
+            clearLineItems(cartId: string, options?: MutationOptions): Promise<OrderMutation>;
+            listShippingOptions(cartId: string): Promise<DeliveryOptions>;
+            addShippingMethod(cartId: string, option: {
                 id: string;
-                rule_id? /** Slug da loja do seller. */: string;
+                rule_id?: string;
             }): Promise<OrderDetail>;
-            discard(orderId: string): Promise<OrderDetail>;
-            addAddress(orderId: string, input: AddressInput): Promise<OrderAddressResult>;
-        };
-        coupons: {
-            list(orderId: string): Promise<{
+            deleteShippingMethod(cartId: string): Promise<OrderDetail>;
+            createAddress(cartId: string, input: AddressInput): Promise<OrderAddressResult>;
+            listPromotions(cartId: string): Promise<{
                 coupons: AvailableCoupon[];
                 points_balance: number;
             }>;
-            apply(orderId: string, code: string): Promise<OrderDetail>;
-            remove(orderId: string): Promise<OrderDetail>;
-        };
-        checkout: {
-            requirements(orderId: string, operation: CustomerOperation): Promise<{
+            addPromotion(cartId: string, code: string): Promise<OrderDetail>;
+            removePromotion(cartId: string): Promise<OrderDetail>;
+            retrieveRequirements(cartId: string, operation: CustomerOperation): Promise<{
                 operation: CustomerOperation;
                 missing_fields: CustomerField[];
             }>;
-            fillCustomerFields(orderId: string, values: Partial<Record<CustomerField, string>>): Promise<CustomerFieldsResult>;
-            setCustomerName(orderId: string, name: string): Promise<OrderDetail>;
-            confirm(orderId: string): Promise<OrderDetail>;
+            updateCustomerFields(cartId: string, values: Partial<Record<CustomerField, string>>): Promise<CustomerFieldsResult>;
+            updateCustomerName(cartId: string, name: string): Promise<OrderDetail>;
         };
-        payment: {
-            pix(orderId: string, options: ChargeOptions): Promise<PixCharge>;
-            card(orderId: string, input: CardChargeInput, options: ChargeOptions): Promise<CardCharge>;
-            status(orderId: string): Promise<PaymentStatusBody>;
-        };
-        feedback: {
-            rate(orderId: string, score: FeedbackScore, extra?: {
+        order: {
+            retrieve(orderId: string): Promise<OrderDetail>;
+            cancel(orderId: string): Promise<{
+                message: string;
+            }>;
+            createFeedback(orderId: string, score: FeedbackScore, extra?: {
                 reasons?: FeedbackReason[];
                 comment?: string;
             }): Promise<{
                 message: string;
             }>;
-            reportProblem(report: {
+        };
+        payment: {
+            createPix(cartId: string, options: ChargeOptions): Promise<PixCharge>;
+            createCard(cartId: string, input: CardChargeInput, options: ChargeOptions): Promise<CardCharge>;
+            retrieveStatus(cartId: string): Promise<PaymentStatusBody>;
+        };
+        problemReport: {
+            create(report: {
                 category: ProblemCategory;
                 message: string;
                 screen?: string;
@@ -950,8 +940,8 @@ declare function createZeasy(config: ZeasyConfig): {
         };
     };
 };
-type Zeasy = ReturnType<typeof createZeasy>;
-type ZeasySession = ReturnType<Zeasy['withSession']>;
+type Storefront = ReturnType<typeof createStorefront>;
+type StorefrontSession = ReturnType<Storefront['withSession']>;
 
 interface ErrorCodeInfo {
     /** O que aconteceu, em linguagem de produto. */
@@ -1160,7 +1150,7 @@ declare const errorCodes: {
 };
 type ZeasyErrorCode = keyof typeof errorCodes;
 
-export { AddressBookEntry, AddressInput, AddressPage, AuthConfig, type AuthSession, AvailableCoupon, BatchQuote, CardCharge, CardChargeInput, CatalogItem, CatalogListOptions, CatalogPage, ChannelContext, ChargeOptions, CodeDelivery, CodeSent, Contact, CustomerField, CustomerFieldsResult, CustomerOperation, CustomerProfile, DeliveryOptions, type ErrorCodeInfo, FeedbackReason, FeedbackScore, LineBatch, LineDraft, LineInput, MutationOptions, OrderAddressResult, OrderChanges, OrderDetail, OrderMutation, OrderWarning, PaymentStatusBody, PixCharge, ProblemCategory, ProfileChanges, SESSION_COOKIE, SavedCard, type Zeasy, type ZeasyConfig, type ZeasyErrorCode, type ZeasySession, createZeasy, errorCodes, sessionFromCookie };
+export { AddressBookEntry, AddressInput, AddressPage, AuthConfig, type AuthSession, AvailableCoupon, BatchQuote, CardCharge, CardChargeInput, CartChanges, CatalogItem, CatalogPage, ChannelContext, ChargeOptions, CodeDelivery, CodeSent, Contact, CustomerField, CustomerFieldsResult, CustomerOperation, CustomerProfile, DeliveryOptions, type ErrorCodeInfo, FeedbackReason, FeedbackScore, LineBatch, LineDraft, LineInput, MutationOptions, OrderAddressResult, OrderDetail, OrderMutation, OrderWarning, PaymentStatusBody, PixCharge, ProblemCategory, ProductListOptions, ProfileChanges, SESSION_COOKIE, SavedCard, type Storefront, type StorefrontConfig, type StorefrontSession, type ZeasyErrorCode, createStorefront, errorCodes, sessionFromCookie };
 ```
 
 ### bff.d.ts
@@ -1197,10 +1187,10 @@ export { type BffConfig, type BffHandler, createBff };
 ### browser.d.ts
 
 ```ts
-import { C as ChannelContext, a as CatalogListOptions, b as CatalogPage, c as CatalogItem, L as LineInput, B as BatchQuote, d as Contact, e as CustomerProfile, A as AuthConfig, f as CodeSent, g as CodeDelivery, P as ProfileChanges, h as AddressPage, i as AddressInput, j as AddressBookEntry, S as SavedCard, k as LineBatch, M as MutationOptions, O as OrderDetail, l as OrderWarning, m as OrderChanges, n as OrderMutation, o as LineDraft, D as DeliveryOptions, p as OrderAddressResult, q as AvailableCoupon, r as CustomerOperation, s as CustomerField, t as CustomerFieldsResult, u as ChargeOptions, v as PixCharge, w as CardChargeInput, x as CardCharge, y as PaymentStatusBody, F as FeedbackScore, z as FeedbackReason, E as ProblemCategory } from './payment-DWPtm13g.js';
-export { G as AddressType, H as Brand, I as BundleChoice, J as BundleSlot, K as BusinessAddress, N as BusinessHourRange, Q as CardHolderAddress, R as CatalogCategory, T as ContextBusiness, U as CustomerAddress, V as CustomizationChoice, W as CustomizationGroup, X as DeliveryOption, Y as DiscountInfo, Z as FulfillmentStatus, _ as InputMode, $ as Money, a0 as NewCardData, a1 as OrderLine, a2 as OrderPaymentMethod, a3 as OrderSummary, a4 as OrderType, a5 as PaymentDisclosure, a6 as PaymentDisclosureMethod, a7 as PaymentStatus, a8 as PickupLocation, a9 as ProductImage, aa as ProfileAddress, ab as SalesPolicy, ac as Sku, ad as VariantAxis, ae as ZeasyError, af as isZeasyError } from './payment-DWPtm13g.js';
+import { C as ChannelContext, P as ProductListOptions, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as Contact, d as CustomerProfile, A as AuthConfig, e as CodeSent, f as CodeDelivery, g as ProfileChanges, h as AddressPage, i as AddressInput, j as AddressBookEntry, S as SavedCard, k as LineBatch, M as MutationOptions, O as OrderDetail, l as OrderWarning, m as CartChanges, n as OrderMutation, o as LineDraft, D as DeliveryOptions, p as OrderAddressResult, q as AvailableCoupon, r as CustomerOperation, s as CustomerField, t as CustomerFieldsResult, F as FeedbackScore, u as FeedbackReason, v as ChargeOptions, w as PixCharge, x as CardChargeInput, y as CardCharge, z as PaymentStatusBody, E as ProblemCategory } from './payment-DlKPY0Sv.js';
+export { G as AddressType, H as Brand, I as BundleChoice, J as BundleSlot, K as BusinessAddress, N as BusinessHourRange, Q as CardHolderAddress, R as CatalogCategory, T as ContextBusiness, U as CustomerAddress, V as CustomizationChoice, W as CustomizationGroup, X as DeliveryOption, Y as DiscountInfo, Z as FulfillmentStatus, _ as InputMode, $ as Money, a0 as NewCardData, a1 as OrderLine, a2 as OrderPaymentMethod, a3 as OrderSummary, a4 as OrderType, a5 as PaymentDisclosure, a6 as PaymentDisclosureMethod, a7 as PaymentStatus, a8 as PickupLocation, a9 as ProductImage, aa as ProfileAddress, ab as SalesPolicy, ac as Sku, ad as VariantAxis, ae as ZeasyError, af as isZeasyError } from './payment-DlKPY0Sv.js';
 
-interface ZeasyBrowserConfig {
+interface BrowserStorefrontConfig {
     /** Onde o `createBff` está montado. Padrão `/api/zeasy`. */
     basePath?: string;
     fetch?: typeof fetch;
@@ -1210,18 +1200,18 @@ interface ZeasyBrowserConfig {
  * Cliente para o navegador: fala só com o BFF da própria agência, que guarda a chave de app
  * e a sessão (cookie HttpOnly). Mesmos módulos do cliente de servidor, sem token.
  */
-declare function createZeasyBrowser(config?: ZeasyBrowserConfig): {
+declare function createBrowserStorefront(config?: BrowserStorefrontConfig): {
     context: {
-        get(): Promise<ChannelContext>;
+        retrieve(): Promise<ChannelContext>;
     };
-    catalog: {
-        list: (options?: CatalogListOptions) => Promise<CatalogPage>;
-        iterate: (options?: Omit<CatalogListOptions, "page">) => AsyncGenerator<CatalogItem>;
-        listAll(options?: Omit<CatalogListOptions, "page">): Promise<CatalogItem[]>;
-        bestSellers(options?: {
+    product: {
+        list: (options?: ProductListOptions) => Promise<CatalogPage>;
+        iterate: (options?: Omit<ProductListOptions, "page">) => AsyncGenerator<CatalogItem>;
+        listAll(options?: Omit<ProductListOptions, "page">): Promise<CatalogItem[]>;
+        listBestSellers(options?: {
             limit?: number;
         }): Promise<CatalogItem[]>;
-        get(productId: string): Promise<CatalogItem>;
+        retrieve(productId: string): Promise<CatalogItem>;
         quote(productId: string, lines: LineInput[], options?: {
             catalogVersion?: number;
         }): Promise<BatchQuote>;
@@ -1236,90 +1226,80 @@ declare function createZeasyBrowser(config?: ZeasyBrowserConfig): {
         logout(): Promise<{
             message: string;
         }>;
-        config(): Promise<AuthConfig>;
+        retrieveConfig(): Promise<AuthConfig>;
         sendLoginCode(contact: Contact): Promise<CodeSent>;
         sendSignupCode(contact: Contact, name: string): Promise<CodeSent>;
-        codeStatus(contact: Contact, purpose: "login" | "signup"): Promise<CodeDelivery>;
+        retrieveCodeStatus(contact: Contact, purpose: "login" | "signup"): Promise<CodeDelivery>;
     };
     customer: {
-        me(): Promise<CustomerProfile>;
+        retrieve(): Promise<CustomerProfile>;
         update(changes: ProfileChanges): Promise<CustomerProfile>;
-        addresses: {
-            list(options?: {
-                page?: number;
-                pageSize?: number;
-            }): Promise<AddressPage>;
-            create(input: AddressInput): Promise<AddressBookEntry>;
-            remove(addressId: number): Promise<void>;
-            setDefault(addressId: number): Promise<unknown>;
-        };
-        cards: {
-            list(): Promise<SavedCard[]>;
-            remove(cardId: string): Promise<void>;
-        };
+        listAddress(options?: {
+            page?: number;
+            pageSize?: number;
+        }): Promise<AddressPage>;
+        createAddress(input: AddressInput): Promise<AddressBookEntry>;
+        deleteAddress(addressId: number): Promise<void>;
+        setDefaultAddress(addressId: number): Promise<unknown>;
+        listCard(): Promise<SavedCard[]>;
+        deleteCard(cardId: string): Promise<void>;
     };
-    orders: {
-        getOrCreate(options?: {
+    cart: {
+        retrieve(options?: {
             batches?: LineBatch[];
         } & MutationOptions): Promise<{
-            order: OrderDetail;
+            cart: OrderDetail;
             warnings: OrderWarning[];
         }>;
-        get(orderId: string): Promise<OrderDetail>;
-        update(orderId: string, changes: OrderChanges): Promise<OrderDetail>;
-        cancel(orderId: string): Promise<{
-            message: string;
-        }>;
-        lines: {
-            preview(orderId: string, batch: LineBatch): Promise<BatchQuote>;
-            add(orderId: string, batch: LineBatch, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
-            get(lineId: string): Promise<Record<string, unknown>>;
-            previewEdit(orderId: string, lineId: string, draft: LineDraft): Promise<BatchQuote>;
-            update(lineId: string, draft: LineDraft, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
-            remove(orderId: string, lineId: string, options?: MutationOptions): Promise<OrderMutation>;
-            removeMany(orderId: string, lineIds: string[], options?: MutationOptions): Promise<OrderMutation>;
-            clear(orderId: string, options?: MutationOptions): Promise<OrderMutation>;
-        };
-    };
-    delivery: {
-        options(orderId: string): Promise<DeliveryOptions>;
-        apply(orderId: string, option: {
+        update(cartId: string, changes: CartChanges): Promise<OrderDetail>;
+        complete(cartId: string): Promise<OrderDetail>;
+        quoteLineItems(cartId: string, batch: LineBatch): Promise<BatchQuote>;
+        createLineItems(cartId: string, batch: LineBatch, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
+        retrieveLineItem(lineId: string): Promise<Record<string, unknown>>;
+        quoteLineItemUpdate(cartId: string, lineId: string, draft: LineDraft): Promise<BatchQuote>;
+        updateLineItem(lineId: string, draft: LineDraft, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation>;
+        deleteLineItem(cartId: string, lineId: string, options?: MutationOptions): Promise<OrderMutation>;
+        deleteLineItems(cartId: string, lineIds: string[], options?: MutationOptions): Promise<OrderMutation>;
+        clearLineItems(cartId: string, options?: MutationOptions): Promise<OrderMutation>;
+        listShippingOptions(cartId: string): Promise<DeliveryOptions>;
+        addShippingMethod(cartId: string, option: {
             id: string;
             rule_id?: string;
         }): Promise<OrderDetail>;
-        discard(orderId: string): Promise<OrderDetail>;
-        addAddress(orderId: string, input: AddressInput): Promise<OrderAddressResult>;
-    };
-    coupons: {
-        list(orderId: string): Promise<{
+        deleteShippingMethod(cartId: string): Promise<OrderDetail>;
+        createAddress(cartId: string, input: AddressInput): Promise<OrderAddressResult>;
+        listPromotions(cartId: string): Promise<{
             coupons: AvailableCoupon[];
             points_balance: number;
         }>;
-        apply(orderId: string, code: string): Promise<OrderDetail>;
-        remove(orderId: string): Promise<OrderDetail>;
-    };
-    checkout: {
-        requirements(orderId: string, operation: CustomerOperation): Promise<{
+        addPromotion(cartId: string, code: string): Promise<OrderDetail>;
+        removePromotion(cartId: string): Promise<OrderDetail>;
+        retrieveRequirements(cartId: string, operation: CustomerOperation): Promise<{
             operation: CustomerOperation;
             missing_fields: CustomerField[];
         }>;
-        fillCustomerFields(orderId: string, values: Partial<Record<CustomerField, string>>): Promise<CustomerFieldsResult>;
-        setCustomerName(orderId: string, name: string): Promise<OrderDetail>;
-        confirm(orderId: string): Promise<OrderDetail>;
+        updateCustomerFields(cartId: string, values: Partial<Record<CustomerField, string>>): Promise<CustomerFieldsResult>;
+        updateCustomerName(cartId: string, name: string): Promise<OrderDetail>;
     };
-    payment: {
-        pix(orderId: string, options: ChargeOptions): Promise<PixCharge>;
-        card(orderId: string, input: CardChargeInput, options: ChargeOptions): Promise<CardCharge>;
-        status(orderId: string): Promise<PaymentStatusBody>;
-    };
-    feedback: {
-        rate(orderId: string, score: FeedbackScore, extra?: {
+    order: {
+        retrieve(orderId: string): Promise<OrderDetail>;
+        cancel(orderId: string): Promise<{
+            message: string;
+        }>;
+        createFeedback(orderId: string, score: FeedbackScore, extra?: {
             reasons?: FeedbackReason[];
             comment?: string;
         }): Promise<{
             message: string;
         }>;
-        reportProblem(report: {
+    };
+    payment: {
+        createPix(cartId: string, options: ChargeOptions): Promise<PixCharge>;
+        createCard(cartId: string, input: CardChargeInput, options: ChargeOptions): Promise<CardCharge>;
+        retrieveStatus(cartId: string): Promise<PaymentStatusBody>;
+    };
+    problemReport: {
+        create(report: {
             category: ProblemCategory;
             message: string;
             screen?: string;
@@ -1328,9 +1308,9 @@ declare function createZeasyBrowser(config?: ZeasyBrowserConfig): {
         }>;
     };
 };
-type ZeasyBrowser = ReturnType<typeof createZeasyBrowser>;
+type BrowserStorefront = ReturnType<typeof createBrowserStorefront>;
 
-export { AddressBookEntry, AddressInput, AuthConfig, AvailableCoupon, BatchQuote, CardCharge, CardChargeInput, CatalogItem, CatalogPage, ChannelContext, CustomerField, CustomerFieldsResult, CustomerOperation, CustomerProfile, DeliveryOptions, FeedbackReason, FeedbackScore, LineBatch, LineDraft, LineInput, OrderAddressResult, OrderDetail, OrderMutation, OrderWarning, PaymentStatusBody, PixCharge, ProblemCategory, SavedCard, type ZeasyBrowser, type ZeasyBrowserConfig, createZeasyBrowser };
+export { AddressBookEntry, AddressInput, AuthConfig, AvailableCoupon, BatchQuote, type BrowserStorefront, type BrowserStorefrontConfig, CardCharge, CardChargeInput, CatalogItem, CatalogPage, ChannelContext, CustomerField, CustomerFieldsResult, CustomerOperation, CustomerProfile, DeliveryOptions, FeedbackReason, FeedbackScore, LineBatch, LineDraft, LineInput, OrderAddressResult, OrderDetail, OrderMutation, OrderWarning, PaymentStatusBody, PixCharge, ProblemCategory, SavedCard, createBrowserStorefront };
 ```
 
 ### payment.d.ts
@@ -1926,7 +1906,7 @@ declare class ZeasyError extends Error {
 }
 declare function isZeasyError(value: unknown): value is ZeasyError;
 
-interface CatalogListOptions {
+interface ProductListOptions {
     search?: string;
     isHighlight?: boolean;
     page?: number;
@@ -1966,7 +1946,7 @@ interface ProfileChanges {
     document?: string;
 }
 
-interface OrderChanges {
+interface CartChanges {
     order_type?: OrderType;
     delivery_address_id?: number;
     payment?: string;
@@ -1983,5 +1963,5 @@ interface ChargeOptions {
     idempotencyKey: string;
 }
 
-export { type Money as $, type AuthConfig as A, type BatchQuote as B, type ChannelContext as C, type DeliveryOptions as D, type ProblemCategory as E, type FeedbackScore as F, type AddressType as G, type Brand as H, type BundleChoice as I, type BundleSlot as J, type BusinessAddress as K, type LineInput as L, type MutationOptions as M, type BusinessHourRange as N, type OrderDetail as O, type ProfileChanges as P, type CardHolderAddress as Q, type CatalogCategory as R, type SavedCard as S, type ContextBusiness as T, type CustomerAddress as U, type CustomizationChoice as V, type CustomizationGroup as W, type DeliveryOption as X, type DiscountInfo as Y, type FulfillmentStatus as Z, type InputMode as _, type CatalogListOptions as a, type NewCardData as a0, type OrderLine as a1, type OrderPaymentMethod as a2, type OrderSummary as a3, type OrderType as a4, type PaymentDisclosure as a5, type PaymentDisclosureMethod as a6, type PaymentStatus as a7, type PickupLocation as a8, type ProductImage as a9, type ProfileAddress as aa, type SalesPolicy as ab, type Sku as ac, type VariantAxis as ad, ZeasyError as ae, isZeasyError as af, type ZeasyErrorInit as ag, type CatalogPage as b, type CatalogItem as c, type Contact as d, type CustomerProfile as e, type CodeSent as f, type CodeDelivery as g, type AddressPage as h, type AddressInput as i, type AddressBookEntry as j, type LineBatch as k, type OrderWarning as l, type OrderChanges as m, type OrderMutation as n, type LineDraft as o, type OrderAddressResult as p, type AvailableCoupon as q, type CustomerOperation as r, type CustomerField as s, type CustomerFieldsResult as t, type ChargeOptions as u, type PixCharge as v, type CardChargeInput as w, type CardCharge as x, type PaymentStatusBody as y, type FeedbackReason as z };
+export { type Money as $, type AuthConfig as A, type BatchQuote as B, type ChannelContext as C, type DeliveryOptions as D, type ProblemCategory as E, type FeedbackScore as F, type AddressType as G, type Brand as H, type BundleChoice as I, type BundleSlot as J, type BusinessAddress as K, type LineInput as L, type MutationOptions as M, type BusinessHourRange as N, type OrderDetail as O, type ProductListOptions as P, type CardHolderAddress as Q, type CatalogCategory as R, type SavedCard as S, type ContextBusiness as T, type CustomerAddress as U, type CustomizationChoice as V, type CustomizationGroup as W, type DeliveryOption as X, type DiscountInfo as Y, type FulfillmentStatus as Z, type InputMode as _, type CatalogPage as a, type NewCardData as a0, type OrderLine as a1, type OrderPaymentMethod as a2, type OrderSummary as a3, type OrderType as a4, type PaymentDisclosure as a5, type PaymentDisclosureMethod as a6, type PaymentStatus as a7, type PickupLocation as a8, type ProductImage as a9, type ProfileAddress as aa, type SalesPolicy as ab, type Sku as ac, type VariantAxis as ad, ZeasyError as ae, isZeasyError as af, type ZeasyErrorInit as ag, type CatalogItem as b, type Contact as c, type CustomerProfile as d, type CodeSent as e, type CodeDelivery as f, type ProfileChanges as g, type AddressPage as h, type AddressInput as i, type AddressBookEntry as j, type LineBatch as k, type OrderWarning as l, type CartChanges as m, type OrderMutation as n, type LineDraft as o, type OrderAddressResult as p, type AvailableCoupon as q, type CustomerOperation as r, type CustomerField as s, type CustomerFieldsResult as t, type FeedbackReason as u, type ChargeOptions as v, type PixCharge as w, type CardChargeInput as x, type CardCharge as y, type PaymentStatusBody as z };
 ```

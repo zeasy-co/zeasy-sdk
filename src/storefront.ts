@@ -1,16 +1,14 @@
 import { authModule, sessionAuthModule } from './modules/auth';
-import { catalogModule } from './modules/catalog';
+import { cartModule } from './modules/cart';
 import { contextModule } from './modules/context';
-import { checkoutModule } from './modules/checkout';
-import { couponsModule } from './modules/coupons';
 import { customerModule } from './modules/customer';
-import { deliveryModule } from './modules/delivery';
-import { feedbackModule } from './modules/feedback';
-import { ordersModule } from './modules/orders';
+import { orderModule } from './modules/order';
 import { paymentModule } from './modules/payment';
+import { problemReportModule } from './modules/problem-report';
+import { productModule } from './modules/product';
 import { createTransport } from './transport';
 
-export interface ZeasyConfig {
+export interface StorefrontConfig {
   /** Endereço do backoffice da Zeasy, sem barra final. */
   baseUrl: string;
   /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
@@ -24,17 +22,17 @@ export interface ZeasyConfig {
   timeoutMs?: number;
 }
 
-export function createZeasy(config: ZeasyConfig) {
-  if (!config.baseUrl) throw new Error('createZeasy: baseUrl é obrigatório.');
-  if (!config.apiKey && !config.appKey) throw new Error('createZeasy: apiKey (ou appKey) é obrigatório; appKey vazio não vale.');
-  if (!config.businessSlug) throw new Error('createZeasy: businessSlug é obrigatório.');
+export function createStorefront(config: StorefrontConfig) {
+  if (!config.baseUrl) throw new Error('createStorefront: baseUrl é obrigatório.');
+  if (!config.apiKey && !config.appKey) throw new Error('createStorefront: apiKey (ou appKey) é obrigatório; appKey vazio não vale.');
+  if (!config.businessSlug) throw new Error('createStorefront: businessSlug é obrigatório.');
 
   const transport = createTransport({ baseUrl: config.baseUrl, apiKey: config.apiKey, appKey: config.appKey, fetch: config.fetch, timeoutMs: config.timeoutMs });
   const slug = config.businessSlug;
 
   return {
     context: contextModule(transport, slug),
-    catalog: catalogModule(transport, slug),
+    product: productModule(transport, slug),
     auth: authModule(transport, slug),
 
     /** Cliente preso à sessão de um comprador; o SDK não guarda sessão entre chamadas. */
@@ -43,16 +41,14 @@ export function createZeasy(config: ZeasyConfig) {
       return {
         auth: sessionAuthModule(transport, session),
         customer: customerModule(transport, slug, session),
-        orders: ordersModule(transport, slug, session),
-        delivery: deliveryModule(transport, slug, session),
-        coupons: couponsModule(transport, slug, session),
-        checkout: checkoutModule(transport, slug, session),
+        cart: cartModule(transport, slug, session),
+        order: orderModule(transport, slug, session),
         payment: paymentModule(transport, slug, session),
-        feedback: feedbackModule(transport, session),
+        problemReport: problemReportModule(transport, session),
       };
     },
   };
 }
 
-export type Zeasy = ReturnType<typeof createZeasy>;
-export type ZeasySession = ReturnType<Zeasy['withSession']>;
+export type Storefront = ReturnType<typeof createStorefront>;
+export type StorefrontSession = ReturnType<Storefront['withSession']>;

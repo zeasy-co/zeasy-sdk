@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Alterado (quebra de API)
+- `createZeasy` virou `createStorefront`; `createZeasyBrowser` virou `createBrowserStorefront`. Tipos: `Zeasy` → `Storefront`, `ZeasySession` → `StorefrontSession`, `ZeasyConfig` → `StorefrontConfig`, `ZeasyBrowser` → `BrowserStorefront`, `OrderChanges` → `CartChanges`, `CatalogListOptions` → `ProductListOptions`.
+- Os módulos seguem um padrão só: verbos `list`, `retrieve`, `create`, `update`, `delete`, com o subrecurso no fim do nome.
+- `catalog` virou `product` (`bestSellers` → `listBestSellers`, `get` → `retrieve`).
+- A sacola tem módulo próprio, `cart`, que reúne o que estava em `orders`, `orders.lines`, `delivery`, `coupons` e `checkout`: `getOrCreate` → `cart.retrieve` (devolve `{ cart, warnings }`), `lines.add` → `createLineItems`, `lines.preview` → `quoteLineItems`, `delivery.options` → `listShippingOptions`, `delivery.apply` → `addShippingMethod`, `coupons.apply` → `addPromotion`, `checkout.confirm` → `complete`.
+- O pedido fechado ficou em `order` (`retrieve`, `cancel`, `createFeedback`); o relato de problema em `problemReport.create`.
+- `customer`: `me` → `retrieve`, `addresses.*` e `cards.*` viraram `listAddress`, `createAddress`, `deleteAddress`, `setDefaultAddress`, `listCard`, `deleteCard`.
+- `payment`: `pix`, `card` e `status` viraram `createPix`, `createCard` e `retrieveStatus`.
+- `context.get` → `retrieve`; `auth.config` → `retrieveConfig`; `auth.codeStatus` → `retrieveCodeStatus`.
+- README reescrito e `CONTRIBUTING.md` com o que é de quem mantém o repo.
+
 ### Adicionado
 - `apiKey` em `createZeasy` e `createBff`: credencial da API de Integração (`pk_...`) enviada como `Authorization: PartnerKey`. `appKey` segue valendo só para os apps da Zeasy.
 - Códigos de erro `PARTNER_KEY_INVALID`, `PARTNER_SCOPE_DENIED` e `PARTNER_BUSINESS_MISMATCH` no guia de erros.

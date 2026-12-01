@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createBff } from '../src/bff';
-import { createZeasyBrowser } from '../src/browser';
+import { createBrowserStorefront } from '../src/browser';
 import { fakeFetch, fixture } from './helpers';
 
 const ORIGIN = 'https://loja.exemplo.test';
@@ -159,14 +159,14 @@ describe('limites', () => {
 describe('cliente de navegador pelo BFF', () => {
   const wire = (responses: Parameters<typeof fakeFetch>[0]) => {
     const { bff, calls } = setup(responses);
-    const browser = createZeasyBrowser({ fetch: ((input: RequestInfo | URL, init?: RequestInit) => bff(new Request(new URL(String(input), ORIGIN), init))) as typeof fetch });
+    const browser = createBrowserStorefront({ fetch: ((input: RequestInfo | URL, init?: RequestInit) => bff(new Request(new URL(String(input), ORIGIN), init))) as typeof fetch });
     return { browser, calls };
   };
 
   it('lista o catálogo e a API recebe a loja do servidor e a chave', async () => {
     const cap = fixture('catalog');
     const { browser, calls } = wire([{ status: 200, body: cap.body }]);
-    const page = await browser.catalog.list({ search: 'burger' });
+    const page = await browser.product.list({ search: 'burger' });
     expect(page.count).toBe(cap.body.data.count);
     expect(calls[0].url.searchParams.get('business_slug')).toBe('zeasy-burger');
     expect(calls[0].url.searchParams.get('search')).toBe('burger');
@@ -176,8 +176,8 @@ describe('cliente de navegador pelo BFF', () => {
   it('chama o BFF sem barra final e a API recebe com barra', async () => {
     const seen: string[] = [];
     const { bff, calls } = setup([{ status: 200, body: fixture('catalog').body }]);
-    const browser = createZeasyBrowser({ fetch: ((input: RequestInfo | URL, init?: RequestInit) => { seen.push(String(input)); return bff(new Request(new URL(String(input), ORIGIN), init)); }) as typeof fetch });
-    await browser.catalog.list();
+    const browser = createBrowserStorefront({ fetch: ((input: RequestInfo | URL, init?: RequestInit) => { seen.push(String(input)); return bff(new Request(new URL(String(input), ORIGIN), init)); }) as typeof fetch });
+    await browser.product.list();
     expect(seen[0]).toBe('/api/zeasy/api/v1/ordering/catalog?business_slug=_');
     expect(calls[0].url.pathname).toBe('/api/v1/ordering/catalog/');
   });
@@ -193,13 +193,13 @@ describe('cliente de navegador pelo BFF', () => {
   it('erro da API chega como ZeasyError no navegador', async () => {
     const cap = fixture('get_or_create_logged_out');
     const { browser } = wire([{ status: cap.status, body: cap.body }]);
-    const error = await browser.orders.getOrCreate().catch((e) => e);
+    const error = await browser.cart.retrieve().catch((e) => e);
     expect(error).toMatchObject({ code: 'CUSTOMER_AUTH_REQUIRED', status: 401, requestId: cap.body.request_id });
   });
 
   it('todo método do SDK de navegador está na lista de rotas do BFF', async () => {
     const { bff, calls } = setup([{ status: 200, body: { success: true, data: {} } }]);
-    const browser = createZeasyBrowser({ fetch: ((input: RequestInfo | URL, init?: RequestInit) => bff(new Request(new URL(String(input), ORIGIN), init))) as typeof fetch });
+    const browser = createBrowserStorefront({ fetch: ((input: RequestInfo | URL, init?: RequestInit) => bff(new Request(new URL(String(input), ORIGIN), init))) as typeof fetch });
     const U = '4a0d6ddc-9b92-4278-bcdb-c022c26c8cfe';
     const O = 'ZEA000003';
     const quote = { product_id: U, observed_catalog_configuration_version: 0, lines: [], batch_total: '0', price_version: 'v', request_id: 'r', observed_line_version: 1 };
@@ -209,54 +209,54 @@ describe('cliente de navegador pelo BFF', () => {
     const address = { postal_code: '01419001', street: 'R', number: '1', neighborhood: 'B', city: 'C', state: 'SP' };
     const key = { idempotencyKey: 'k' };
     const invocations: (() => Promise<unknown>)[] = [
-      () => browser.context.get(),
-      () => browser.catalog.list(),
-      () => browser.catalog.bestSellers(),
-      () => browser.catalog.get(U),
-      () => browser.catalog.quote(U, []),
-      () => browser.auth.config(),
+      () => browser.context.retrieve(),
+      () => browser.product.list(),
+      () => browser.product.listBestSellers(),
+      () => browser.product.retrieve(U),
+      () => browser.product.quote(U, []),
+      () => browser.auth.retrieveConfig(),
       () => browser.auth.sendLoginCode(contact),
       () => browser.auth.verifyLoginCode(contact, '1'),
       () => browser.auth.sendSignupCode(contact, 'N'),
       () => browser.auth.verifySignupCode(contact, '1', 'N'),
-      () => browser.auth.codeStatus(contact, 'login'),
+      () => browser.auth.retrieveCodeStatus(contact, 'login'),
       () => browser.auth.logout(),
-      () => browser.customer.me(),
+      () => browser.customer.retrieve(),
       () => browser.customer.update({ name: 'N' }),
-      () => browser.customer.addresses.list(),
-      () => browser.customer.addresses.create(address),
-      () => browser.customer.addresses.remove(4),
-      () => browser.customer.addresses.setDefault(4),
-      () => browser.customer.cards.list(),
-      () => browser.customer.cards.remove(U),
-      () => browser.orders.getOrCreate(),
-      () => browser.orders.get(O),
-      () => browser.orders.update(O, { notes: 'n' }),
-      () => browser.orders.cancel(O),
-      () => browser.orders.lines.preview(O, batch),
-      () => browser.orders.lines.add(O, batch, quote),
-      () => browser.orders.lines.get(U),
-      () => browser.orders.lines.previewEdit(O, U, draft),
-      () => browser.orders.lines.update(U, draft, quote),
-      () => browser.orders.lines.remove(O, U),
-      () => browser.orders.lines.removeMany(O, [U]),
-      () => browser.orders.lines.clear(O),
-      () => browser.delivery.options(O),
-      () => browser.delivery.apply(O, { id: 'x' }),
-      () => browser.delivery.discard(O),
-      () => browser.delivery.addAddress(O, address),
-      () => browser.coupons.list(O),
-      () => browser.coupons.apply(O, 'C'),
-      () => browser.coupons.remove(O),
-      () => browser.checkout.requirements(O, 'confirm_order'),
-      () => browser.checkout.fillCustomerFields(O, { email: 'a@b.co' }),
-      () => browser.checkout.setCustomerName(O, 'N'),
-      () => browser.checkout.confirm(O),
-      () => browser.payment.pix(O, key),
-      () => browser.payment.card(O, { installments: 1, card_id: 'c' }, key),
-      () => browser.payment.status(O),
-      () => browser.feedback.rate(O, 'ok'),
-      () => browser.feedback.reportProblem({ category: 'other', message: 'mensagem longa o bastante' }),
+      () => browser.customer.listAddress(),
+      () => browser.customer.createAddress(address),
+      () => browser.customer.deleteAddress(4),
+      () => browser.customer.setDefaultAddress(4),
+      () => browser.customer.listCard(),
+      () => browser.customer.deleteCard(U),
+      () => browser.cart.retrieve(),
+      () => browser.order.retrieve(O),
+      () => browser.cart.update(O, { notes: 'n' }),
+      () => browser.order.cancel(O),
+      () => browser.cart.quoteLineItems(O, batch),
+      () => browser.cart.createLineItems(O, batch, quote),
+      () => browser.cart.retrieveLineItem(U),
+      () => browser.cart.quoteLineItemUpdate(O, U, draft),
+      () => browser.cart.updateLineItem(U, draft, quote),
+      () => browser.cart.deleteLineItem(O, U),
+      () => browser.cart.deleteLineItems(O, [U]),
+      () => browser.cart.clearLineItems(O),
+      () => browser.cart.listShippingOptions(O),
+      () => browser.cart.addShippingMethod(O, { id: 'x' }),
+      () => browser.cart.deleteShippingMethod(O),
+      () => browser.cart.createAddress(O, address),
+      () => browser.cart.listPromotions(O),
+      () => browser.cart.addPromotion(O, 'C'),
+      () => browser.cart.removePromotion(O),
+      () => browser.cart.retrieveRequirements(O, 'confirm_order'),
+      () => browser.cart.updateCustomerFields(O, { email: 'a@b.co' }),
+      () => browser.cart.updateCustomerName(O, 'N'),
+      () => browser.cart.complete(O),
+      () => browser.payment.createPix(O, key),
+      () => browser.payment.createCard(O, { installments: 1, card_id: 'c' }, key),
+      () => browser.payment.retrieveStatus(O),
+      () => browser.order.createFeedback(O, 'ok'),
+      () => browser.problemReport.create({ category: 'other', message: 'mensagem longa o bastante' }),
     ];
     for (const run of invocations) {
       const before = calls.length;
