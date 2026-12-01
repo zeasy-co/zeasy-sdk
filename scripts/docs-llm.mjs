@@ -62,5 +62,5 @@ const types = declarations
   .join('\n\n');
 
 const out = `${intro}\n---\n\n${guides}\n\n---\n\n# Tipos do SDK\n\nAssinaturas exatas de tudo que o pacote exporta. Os nomes de tipo abreviados (por exemplo \`v as PixCharge\`) são resolvidos pelas definições do arquivo \`payment.d.ts\`.\n\n${types}\n`;
-writeFileSync(root + 'docs/vitrine-para-claude.md', out);
-console.log(`vitrine-para-claude.md: ${out.length} caracteres`);
+writeFileSync(root + 'docs/sdk-docs-llm.md', out);
+console.log(`sdk-docs-llm.md: ${out.length} caracteres`);
