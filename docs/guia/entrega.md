@@ -15,7 +15,7 @@ await me.orders.update(orderId, { order_type: 'delivery' });
 await me.orders.update(orderId, { order_type: 'pickup' });
 ```
 
-Na retirada, os pontos estão em `order.business.pickup_locations`. A entrega só se aplica a pedido do tipo `delivery`.
+Na retirada, os pontos estão em `order.business.pickup_locations`. A entrega só se aplica a pedido do tipo `delivery`. Defina o tipo do pedido (`delivery` ou `pickup`) antes de pedir as opções de entrega.
 
 ## Endereço do pedido
 

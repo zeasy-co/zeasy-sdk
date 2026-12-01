@@ -23,6 +23,8 @@ for (const forma of pedido.payment_methods) {
 }
 ```
 
+`payment_type` é `'PIX'`, `'CREDIT_CARD'`, `'DEBIT_CARD'`, `'BANK_SLIP'` ou `'CASH'`. Para cobrar com Pix, escolha a forma com `payment_type === 'PIX'`; para cartão, `'CREDIT_CARD'` ou `'DEBIT_CARD'`.
+
 Escolha a forma no pedido:
 
 ```ts
