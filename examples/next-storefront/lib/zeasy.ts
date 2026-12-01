@@ -1,4 +1,4 @@
-import { createZeasy } from '@zeasy-co/sdk';
+import { createStorefront } from '@zeasy-co/sdk';
 
 function env(name: string): string {
   const value = process.env[name];
@@ -13,4 +13,4 @@ export const zeasyConfig = {
 };
 
 /** Cliente de servidor: a credencial fica aqui e nunca chega ao navegador. */
-export const zeasy = createZeasy(zeasyConfig);
+export const storefront = createStorefront(zeasyConfig);

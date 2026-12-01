@@ -49,7 +49,7 @@ Requer Node 22 ou superior. O pacote tem três entradas: \`@zeasy-co/sdk\` (serv
 
 ## Fluxo geral
 
-catálogo → login → sacola → entrega → cupom → pagamento → acompanhamento. Cada seção abaixo traz o código desse passo. Nos trechos, \`zeasy\` é o cliente de servidor e \`me\` é o cliente preso à sessão do comprador (\`zeasy.withSession(token)\`).
+catálogo → login → sacola → entrega → cupom → pagamento → acompanhamento. Cada seção abaixo traz o código desse passo. Nos trechos, \`storefront\` é o cliente de servidor (\`createStorefront\`) e \`shopper\` é o cliente preso à sessão do comprador (\`storefront.withSession(token)\`). No navegador, \`createBrowserStorefront()\` tem a mesma forma, sem \`withSession\`.
 `;
 
 const guides = order.map((name) => body(`docs/guia/${name}.md`)).join('\n\n---\n\n');

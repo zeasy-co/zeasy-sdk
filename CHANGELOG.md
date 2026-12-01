@@ -2,6 +2,51 @@
 
 ## [Unreleased]
 
+### Alterado (quebra de API)
+- `createZeasy` virou `createStorefront`; `createZeasyBrowser` virou `createBrowserStorefront`. Tipos: `Zeasy` → `Storefront`, `ZeasySession` → `StorefrontSession`, `ZeasyConfig` → `StorefrontConfig`, `ZeasyBrowser` → `BrowserStorefront`, `OrderChanges` → `CartChanges`, `CatalogListOptions` → `ProductListOptions`.
+- Os módulos seguem um padrão só: verbos `list`, `retrieve`, `create`, `update`, `delete`, com o subrecurso no fim do nome.
+- `catalog` virou `product` (`bestSellers` → `listBestSellers`, `get` → `retrieve`).
+- A sacola tem módulo próprio, `cart`, que reúne o que estava em `orders`, `orders.lines`, `delivery`, `coupons` e `checkout`: `getOrCreate` → `cart.retrieve` (devolve `{ cart, warnings }`), `lines.add` → `createLineItems`, `lines.preview` → `quoteLineItems`, `delivery.options` → `listShippingOptions`, `delivery.apply` → `addShippingMethod`, `coupons.apply` → `addPromotion`, `checkout.confirm` → `complete`.
+- O pedido fechado ficou em `order` (`retrieve`, `cancel`, `createFeedback`); o relato de problema em `problemReport.create`.
+- `customer`: `me` → `retrieve`, `addresses.*` e `cards.*` viraram `listAddress`, `createAddress`, `deleteAddress`, `setDefaultAddress`, `listCard`, `deleteCard`.
+- `payment`: `pix`, `card` e `status` viraram `createPix`, `createCard` e `retrieveStatus`.
+- `context.get` → `retrieve`; `auth.config` → `retrieveConfig`; `auth.codeStatus` → `retrieveCodeStatus`.
+- README reescrito e `CONTRIBUTING.md` com o que é de quem mantém o repo.
+
+Tabela completa de migração (nome antigo → novo):
+
+| Antes | Agora |
+|---|---|
+| `orders.getOrCreate` | `cart.retrieve` |
+| `orders.update` | `cart.update` |
+| `orders.get` | `order.retrieve` |
+| `orders.cancel` | `order.cancel` |
+| `orders.lines.preview` | `cart.quoteLineItems` |
+| `orders.lines.add` | `cart.createLineItems` |
+| `orders.lines.get` | `cart.retrieveLineItem` |
+| `orders.lines.previewEdit` | `cart.quoteLineItemUpdate` |
+| `orders.lines.update` | `cart.updateLineItem` |
+| `orders.lines.remove` | `cart.deleteLineItem` |
+| `orders.lines.removeMany` | `cart.deleteLineItems` |
+| `orders.lines.clear` | `cart.clearLineItems` |
+| `delivery.options` | `cart.listShippingOptions` |
+| `delivery.apply` | `cart.addShippingMethod` |
+| `delivery.discard` | `cart.deleteShippingMethod` |
+| `delivery.addAddress` | `cart.createAddress` |
+| `coupons.list` | `cart.listPromotions` |
+| `coupons.apply` | `cart.addPromotion` |
+| `coupons.remove` | `cart.removePromotion` |
+| `checkout.requirements` | `cart.retrieveRequirements` |
+| `checkout.fillCustomerFields` | `cart.updateCustomerFields` |
+| `checkout.setCustomerName` | `cart.updateCustomerName` |
+| `checkout.confirm` | `cart.complete` |
+| `feedback.rate` | `order.createFeedback` |
+| `feedback.reportProblem` | `problemReport.create` |
+| `catalog.listAll` | `product.listAll` |
+| `catalog.bestSellers` | `product.listBestSellers` |
+| `catalog.get` | `product.retrieve` |
+| `catalog.list`, `iterate`, `quote` | `product.list`, `iterate`, `quote` |
+
 ### Adicionado
 - `apiKey` em `createZeasy` e `createBff`: credencial da API de Integração (`pk_...`) enviada como `Authorization: PartnerKey`. `appKey` segue valendo só para os apps da Zeasy.
 - Códigos de erro `PARTNER_KEY_INVALID`, `PARTNER_SCOPE_DENIED` e `PARTNER_BUSINESS_MISMATCH` no guia de erros.

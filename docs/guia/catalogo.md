@@ -11,28 +11,28 @@ O catálogo é público: não exige comprador logado. O que aparece é o que o l
 ## Listar
 
 ```ts
-const pagina = await zeasy.catalog.list({ search: 'burger', page: 1, pageSize: 50 });
+const pagina = await storefront.product.list({ search: 'burger', page: 1, pageSize: 50 });
 console.log(pagina.count, pagina.results.length);
 
-const todos = await zeasy.catalog.listAll();
-const destaques = await zeasy.catalog.listAll({ isHighlight: true });
+const todos = await storefront.product.listAll();
+const destaques = await storefront.product.listAll({ isHighlight: true });
 
-for await (const produto of zeasy.catalog.iterate()) {
+for await (const produto of storefront.product.iterate()) {
   console.log(produto.name);
 }
 
-const maisVendidos = await zeasy.catalog.bestSellers({ limit: 5 });
+const maisVendidos = await storefront.product.listBestSellers({ limit: 5 });
 console.log(maisVendidos.map((p) => p.is_best_seller));
 ```
 
 - `list` devolve uma página (`pageSize` até 100).
 - `listAll` e `iterate` percorrem todas as páginas. Em catálogo grande, prefira `iterate` ou páginas para não carregar tudo na memória.
-- `bestSellers` traz primeiro os produtos destacados pelo lojista e depois os mais vendidos; a lista pode ter mais itens que `limit` quando há muitos destaques.
+- `listBestSellers` traz primeiro os produtos destacados pelo lojista e depois os mais vendidos; a lista pode ter mais itens que `limit` quando há muitos destaques.
 
 ## Um produto
 
 ```ts
-const item = await zeasy.catalog.get(product.id);
+const item = await storefront.product.retrieve(product.id);
 
 console.log(item.name, item.price, item.compare_at_price, item.available);
 for (const sku of item.skus) {
@@ -67,7 +67,7 @@ const linha: LineInput = {
   observation: 'Sem cebola',
 };
 
-const cotacao = await zeasy.catalog.quote(product.id, [linha], {
+const cotacao = await storefront.product.quote(product.id, [linha], {
   catalogVersion: product.catalog_configuration_version,
 });
 console.log(cotacao.batch_total, cotacao.lines[0].unit_price);

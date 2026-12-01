@@ -11,8 +11,8 @@ O frete é **sempre calculado pela Zeasy**. O SDK só pede as opções e aplica 
 ## Entrega ou retirada
 
 ```ts
-await me.orders.update(orderId, { order_type: 'delivery' });
-await me.orders.update(orderId, { order_type: 'pickup' });
+await shopper.cart.update(cartId, { order_type: 'delivery' });
+await shopper.cart.update(cartId, { order_type: 'pickup' });
 ```
 
 Na retirada, os pontos estão em `order.business.pickup_locations`. A entrega só se aplica a pedido do tipo `delivery`. Defina o tipo do pedido (`delivery` ou `pickup`) antes de pedir as opções de entrega.
@@ -20,7 +20,7 @@ Na retirada, os pontos estão em `order.business.pickup_locations`. A entrega s�
 ## Endereço do pedido
 
 ```ts
-const { address, auto_selected } = await me.delivery.addAddress(orderId, {
+const { address, auto_selected } = await shopper.cart.createAddress(cartId, {
   address_type: 'home',
   postal_code: '01419001',
   street: 'Rua das Camélias',
@@ -35,23 +35,23 @@ console.log(address.id, auto_selected);
 `auto_selected` diz se o endereço já virou o endereço de entrega do pedido. Para usar um endereço que o comprador já tinha, escolha-o:
 
 ```ts
-await me.orders.update(orderId, { delivery_address_id: addressId });
+await shopper.cart.update(cartId, { delivery_address_id: addressId });
 ```
 
 ## Opções e aplicação
 
 ```ts
-const { options, distance_km } = await me.delivery.options(orderId);
+const { options, distance_km } = await shopper.cart.listShippingOptions(cartId);
 console.log(distance_km);
 
 for (const opcao of options) {
   console.log(opcao.type_display, opcao.fee, opcao.estimated_time);
 }
 
-const pedido = await me.delivery.apply(orderId, { id: options[0].id, rule_id: options[0].rule_id });
+const pedido = await shopper.cart.addShippingMethod(cartId, { id: options[0].id, rule_id: options[0].rule_id });
 console.log(pedido.delivery_fee, pedido.amount_value);
 
-await me.delivery.discard(orderId);
+await shopper.cart.deleteShippingMethod(cartId);
 ```
 
 - Sem endereço no pedido, `options` responde `DELIVERY_OPTIONS_UNAVAILABLE`: peça o endereço antes.

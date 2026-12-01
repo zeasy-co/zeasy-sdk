@@ -51,13 +51,13 @@ Configure `trustedProxyHops` conforme a sua hospedagem. Com o valor errado, os c
 ## Usar no navegador
 
 ```ts
-import { createZeasyBrowser, isZeasyError } from '@zeasy-co/sdk/browser';
+import { createBrowserStorefront, isZeasyError } from '@zeasy-co/sdk/browser';
 
-const zeasy = createZeasyBrowser({ basePath: '/api/zeasy' });
+const storefront = createBrowserStorefront({ basePath: '/api/zeasy' });
 
 async function entrar(email: string, code: string) {
   try {
-    const { customer } = await zeasy.auth.verifyLoginCode({ email }, code);
+    const { customer } = await storefront.auth.verifyLoginCode({ email }, code);
     return customer;
   } catch (error) {
     if (isZeasyError(error) && error.code === 'OTP_INVALID') return null;
@@ -67,16 +67,16 @@ async function entrar(email: string, code: string) {
 
 async function adicionar(skuId: string) {
   const lote = { lines: [{ sku_id: skuId, quantity: 1, customizations: [], components: [] }] };
-  const { order } = await zeasy.orders.getOrCreate({ batches: [lote] });
-  return order;
+  const { cart } = await storefront.cart.retrieve({ batches: [lote] });
+  return cart;
 }
 ```
 
-O cliente de navegador tem os mesmos módulos do cliente de servidor (`catalog`, `auth`, `customer`, `orders`, `delivery`, `coupons`, `checkout`, `payment`, `feedback`), mas **sem `withSession`**: a sessão é o cookie, que o navegador envia sozinho. `verifyLoginCode` e `verifySignupCode` devolvem só o `customer`.
+O cliente de navegador tem os mesmos módulos do cliente de servidor (`product`, `auth`, `customer`, `cart`, `order`, `payment`, `problemReport`), mas **sem `withSession`**: a sessão é o cookie, que o navegador envia sozinho. `verifyLoginCode` e `verifySignupCode` devolvem só o `customer`.
 
 ## Misturar servidor e navegador
 
-Páginas de catálogo se beneficiam de renderização no servidor (SEO, velocidade): use `createZeasy` nos componentes de servidor. Ações do comprador (login, sacola, pagamento) rodam no navegador com `createZeasyBrowser`.
+Páginas de catálogo se beneficiam de renderização no servidor (SEO, velocidade): use `createStorefront` nos componentes de servidor. Ações do comprador (login, sacola, pagamento) rodam no navegador com `createBrowserStorefront`.
 
 O repositório do SDK traz um exemplo completo em `examples/next-storefront`.
 
