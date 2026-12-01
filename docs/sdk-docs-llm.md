@@ -1,4 +1,4 @@
-# Construir uma vitrine com o @zeasy-co/sdk (v0.1.0)
+# Construir uma vitrine com o @zeasy-co/sdk (v0.2.0)
 
 Este documento é o contexto completo para você, assistente de código, ajudar uma agência a construir o layout de ecommerce de uma loja sobre a plataforma Zeasy.
 
