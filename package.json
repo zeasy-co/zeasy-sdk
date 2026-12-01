@@ -1,6 +1,6 @@
 {
   "name": "@zeasy-co/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "SDK Node da Zeasy para vitrines de terceiros.",
   "type": "module",
   "license": "MIT",
@@ -55,6 +55,16 @@
         "types": "./dist/browser.d.cts",
         "default": "./dist/browser.cjs"
       }
+    },
+    "./selection": {
+      "import": {
+        "types": "./dist/selection.d.ts",
+        "default": "./dist/selection.js"
+      },
+      "require": {
+        "types": "./dist/selection.d.cts",
+        "default": "./dist/selection.cjs"
+      }
     }
   },
   "files": [
@@ -69,8 +79,9 @@
     "docs:reference": "typedoc",
     "docs:check": "node scripts/docs-check.mjs",
     "docs:sync": "node scripts/docs-sync.mjs",
-    "docs": "npm run build && npm run docs:erros && npm run docs:reference && npm run docs:check && npm run docs:sync",
-    "prepublishOnly": "npm run lint && npm test && npm run build"
+    "docs": "npm run build && npm run docs:erros && npm run docs:reference && npm run docs:check && npm run docs:llm && npm run docs:sync",
+    "prepublishOnly": "npm run lint && npm test && npm run build",
+    "docs:llm": "node scripts/docs-llm.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

@@ -21,7 +21,7 @@ function publicAuth(transport: Transport, businessSlug: string) {
     post,
 
     /** Como a loja identifica o comprador (e-mail ou telefone) e se aceita cadastro. */
-    async config(): Promise<AuthConfig> {
+    async retrieveConfig(): Promise<AuthConfig> {
       const response = await transport.request<{ success: true; data: AuthConfig }>({ method: 'GET', path: `${base}/config/`, query: { business_slug: businessSlug } });
       return response.data;
     },
@@ -35,7 +35,7 @@ function publicAuth(transport: Transport, businessSlug: string) {
     },
 
     /** Estado da entrega do último código enviado. */
-    async codeStatus(contact: Contact, purpose: 'login' | 'signup'): Promise<CodeDelivery> {
+    async retrieveCodeStatus(contact: Contact, purpose: 'login' | 'signup'): Promise<CodeDelivery> {
       const response = await transport.request<{ success: true; delivery: CodeDelivery }>(post('otp-status', { ...contact, purpose }));
       return response.delivery;
     },

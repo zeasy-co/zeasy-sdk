@@ -15,11 +15,11 @@ O lojista cadastra produtos, preços, estoque, formas de entrega e pagamento no 
 
 ```text
 Navegador do comprador
-   │  createZeasyBrowser  (sem chave, sem token)
+   │  createBrowserStorefront  (sem chave, sem token)
    ▼
 Seu servidor
-   ├─ createBff      → repassa só as rotas permitidas, com a chave de app
-   └─ createZeasy    → catálogo e páginas renderizadas no servidor
+   ├─ createBff      → repassa só as rotas permitidas, com a credencial
+   └─ createStorefront    → catálogo e páginas renderizadas no servidor
    ▼
 API da Zeasy
 ```

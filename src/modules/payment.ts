@@ -12,22 +12,22 @@ function requireKey(options: ChargeOptions): Record<string, string> {
 }
 
 export function paymentModule(transport: Transport, businessSlug: string, session?: string) {
-  const path = (orderId: string, suffix: string) => `/api/v1/ordering/orders/${encodeURIComponent(orderId)}/${suffix}/`;
+  const path = (cartId: string, suffix: string) => `/api/v1/ordering/orders/${encodeURIComponent(cartId)}/${suffix}/`;
 
   return {
-    /** Gera a cobrança Pix; exige `start_online_payment` satisfeito (ver `checkout.requirements`). */
-    pix(orderId: string, options: ChargeOptions): Promise<PixCharge> {
-      return transport.request<PixCharge>({ method: 'POST', path: path(orderId, 'pix'), headers: requireKey(options), session });
+    /** Gera a cobrança Pix; exige `start_online_payment` satisfeito (ver `cart.retrieveRequirements`). */
+    createPix(cartId: string, options: ChargeOptions): Promise<PixCharge> {
+      return transport.request<PixCharge>({ method: 'POST', path: path(cartId, 'pix'), headers: requireKey(options), session });
     },
 
     /** Cobra no cartão, novo ou salvo. O corpo passa pelo seu servidor: não registre número nem CVV. */
-    card(orderId: string, input: CardChargeInput, options: ChargeOptions): Promise<CardCharge> {
-      return transport.request<CardCharge>({ method: 'POST', path: path(orderId, 'payment'), headers: requireKey(options), body: input, session });
+    createCard(cartId: string, input: CardChargeInput, options: ChargeOptions): Promise<CardCharge> {
+      return transport.request<CardCharge>({ method: 'POST', path: path(cartId, 'payment'), headers: requireKey(options), body: input, session });
     },
 
     /** Estado do pagamento e do pedido; use para acompanhar o Pix até `succeeded`. */
-    status(orderId: string): Promise<PaymentStatusBody> {
-      return transport.request<PaymentStatusBody>({ method: 'GET', path: path(orderId, 'payment-status'), query: { business_slug: businessSlug }, session });
+    retrieveStatus(cartId: string): Promise<PaymentStatusBody> {
+      return transport.request<PaymentStatusBody>({ method: 'GET', path: path(cartId, 'payment-status'), query: { business_slug: businessSlug }, session });
     },
   };
 }

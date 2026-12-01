@@ -11,7 +11,7 @@ Depois do envio, o pedido segue pelo painel do lojista e o status chega pela API
 ## Status do pedido
 
 ```ts
-const pedido = await me.orders.get(orderId);
+const pedido = await shopper.order.retrieve(orderId);
 console.log(pedido.fulfillment_status, pedido.payment_status);
 ```
 
@@ -26,12 +26,12 @@ console.log(pedido.fulfillment_status, pedido.payment_status);
 
 `payment_status` é `pending`, `paid`, `failed` ou `refunded`.
 
-Para acompanhar sem baixar o pedido inteiro, use `payment.status`, que devolve os dois status e se o pedido ainda pode ser alterado (`is_editable`).
+Para acompanhar sem baixar o pedido inteiro, use `payment.retrieveStatus`, que devolve os dois status e se o pedido ainda pode ser alterado (`is_editable`).
 
 ## Cancelar
 
 ```ts
-const cancelado = await me.orders.cancel(orderId);
+const cancelado = await shopper.order.cancel(orderId);
 console.log(cancelado.message);
 ```
 
@@ -40,7 +40,7 @@ O cancelamento depende do estado do pedido; se não for possível, a API respond
 ## Histórico do comprador
 
 ```ts
-const perfil = await me.customer.me();
+const perfil = await shopper.customer.retrieve();
 for (const recente of perfil.recent_orders) {
   console.log(recente.order_id, recente.fulfillment_status, recente.total);
 }
@@ -49,9 +49,9 @@ for (const recente of perfil.recent_orders) {
 ## Avaliação
 
 ```ts
-await me.feedback.rate(orderId, 'great', { reasons: ['fast_and_practical', 'easy_to_buy'] });
-await me.feedback.rate(orderId, 'poor', { comment: 'Chegou frio.' });
-await me.feedback.rate(orderId, 'ok');
+await shopper.order.createFeedback(orderId, 'great', { reasons: ['fast_and_practical', 'easy_to_buy'] });
+await shopper.order.createFeedback(orderId, 'poor', { comment: 'Chegou frio.' });
+await shopper.order.createFeedback(orderId, 'ok');
 ```
 
 - `great` exige `reasons`; `comment` só vale para `poor`.
@@ -61,7 +61,7 @@ await me.feedback.rate(orderId, 'ok');
 ## Relato de problema
 
 ```ts
-await me.feedback.reportProblem({ category: 'delivery', message: 'O entregador não encontrou o endereço.', screen: 'pedido' });
+await shopper.problemReport.create({ category: 'delivery', message: 'O entregador não encontrou o endereço.', screen: 'pedido' });
 ```
 
 Categorias: `order`, `payment`, `catalog`, `delivery` e `other`. A mensagem tem de 10 a 2000 caracteres.

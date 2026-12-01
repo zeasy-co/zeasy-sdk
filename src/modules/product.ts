@@ -1,7 +1,7 @@
 import type { Transport } from '../transport';
 import type { BatchQuote, CatalogItem, CatalogPage, LineInput } from '../types';
 
-export interface CatalogListOptions {
+export interface ProductListOptions {
   search?: string;
   isHighlight?: boolean;
   page?: number;
@@ -16,8 +16,8 @@ interface Data<T> {
   data: T;
 }
 
-export function catalogModule(transport: Transport, businessSlug: string) {
-  const list = async (options: CatalogListOptions = {}): Promise<CatalogPage> => {
+export function productModule(transport: Transport, businessSlug: string) {
+  const list = async (options: ProductListOptions = {}): Promise<CatalogPage> => {
     const response = await transport.request<Data<CatalogPage>>({
       method: 'GET',
       path: '/api/v1/ordering/catalog/',
@@ -32,7 +32,7 @@ export function catalogModule(transport: Transport, businessSlug: string) {
     return response.data;
   };
 
-  async function* iterate(options: Omit<CatalogListOptions, 'page'> = {}): AsyncGenerator<CatalogItem> {
+  async function* iterate(options: Omit<ProductListOptions, 'page'> = {}): AsyncGenerator<CatalogItem> {
     let page = 1;
     for (;;) {
       const current = await list({ ...options, pageSize: options.pageSize ?? MAX_PAGE_SIZE, page });
@@ -47,14 +47,14 @@ export function catalogModule(transport: Transport, businessSlug: string) {
     iterate,
 
     /** Todos os produtos, percorrendo as páginas. */
-    async listAll(options: Omit<CatalogListOptions, 'page'> = {}): Promise<CatalogItem[]> {
+    async listAll(options: Omit<ProductListOptions, 'page'> = {}): Promise<CatalogItem[]> {
       const items: CatalogItem[] = [];
       for await (const item of iterate(options)) items.push(item);
       return items;
     },
 
     /** Destacados pelo lojista primeiro, depois os mais vendidos; `limit` de 1 a 20 (padrão 5). */
-    async bestSellers(options: { limit?: number } = {}): Promise<CatalogItem[]> {
+    async listBestSellers(options: { limit?: number } = {}): Promise<CatalogItem[]> {
       const response = await transport.request<Data<CatalogItem[]>>({
         method: 'GET',
         path: '/api/v1/ordering/catalog/best-sellers/',
@@ -63,7 +63,7 @@ export function catalogModule(transport: Transport, businessSlug: string) {
       return response.data;
     },
 
-    async get(productId: string): Promise<CatalogItem> {
+    async retrieve(productId: string): Promise<CatalogItem> {
       const response = await transport.request<Data<CatalogItem>>({
         method: 'GET',
         path: `/api/v1/ordering/products/${encodeURIComponent(productId)}/`,

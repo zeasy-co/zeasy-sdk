@@ -10,23 +10,25 @@ O pagamento tem dois caminhos, conforme o que o lojista aceita:
 
 | Caminho | Quando | Como |
 |---|---|---|
-| **Na entrega** (dinheiro, maquininha) | forma marcada `on_delivery` | `checkout.confirm` |
-| **Online** (Pix, cartão) | forma marcada `in_checkout` | `payment.pix` ou `payment.card` |
+| **Na entrega** (dinheiro, maquininha) | forma marcada `on_delivery` | `cart.complete` |
+| **Online** (Pix, cartão) | forma marcada `in_checkout` | `payment.createPix` ou `payment.createCard` |
 
 ## Formas de pagamento
 
 ```ts
-const pedido = await me.orders.get(orderId);
+const pedido = await shopper.order.retrieve(orderId);
 
 for (const forma of pedido.payment_methods) {
   console.log(forma.id, forma.payment_type, forma.on_delivery, forma.in_checkout, forma.max_installments);
 }
 ```
 
+`payment_type` é `'PIX'`, `'CREDIT_CARD'`, `'DEBIT_CARD'`, `'BANK_SLIP'` ou `'CASH'`. Para cobrar com Pix, escolha a forma com `payment_type === 'PIX'`; para cartão, `'CREDIT_CARD'` ou `'DEBIT_CARD'`.
+
 Escolha a forma no pedido:
 
 ```ts
-await me.orders.update(orderId, { payment: paymentMethodId, pay_on_delivery: true, notes: 'Troco para R$ 100' });
+await shopper.cart.update(cartId, { payment: paymentMethodId, pay_on_delivery: true, notes: 'Troco para R$ 100' });
 ```
 
 ## Dados que faltam do comprador
@@ -34,10 +36,10 @@ await me.orders.update(orderId, { payment: paymentMethodId, pay_on_delivery: tru
 A exigência varia por operação: confirmar o pedido pede telefone e e-mail; pagar online pede também CPF ou CNPJ. Pergunte à API o que falta e peça **só isso**:
 
 ```ts
-const { missing_fields } = await me.checkout.requirements(orderId, 'start_online_payment');
+const { missing_fields } = await shopper.cart.retrieveRequirements(cartId, 'start_online_payment');
 
 if (missing_fields.length > 0) {
-  await me.checkout.fillCustomerFields(orderId, { phone: '11999998888', document: '12345678909' });
+  await shopper.cart.updateCustomerFields(cartId, { phone: '11999998888', document: '12345678909' });
 }
 ```
 
@@ -46,7 +48,7 @@ As operações são `confirm_order`, `confirm_pay_on_delivery` e `start_online_p
 ## Confirmar sem pagamento online
 
 ```ts
-const enviado = await me.checkout.confirm(orderId);
+const enviado = await shopper.cart.complete(cartId);
 console.log(enviado.is_enabled, enviado.fulfillment_status);
 ```
 
@@ -55,14 +57,14 @@ console.log(enviado.is_enabled, enviado.fulfillment_status);
 ## Pix
 
 ```ts
-const cobranca = await me.payment.pix(orderId, { idempotencyKey: tentativaId });
+const cobranca = await shopper.payment.createPix(cartId, { idempotencyKey: tentativaId });
 console.log(cobranca.qr_code_data, cobranca.expires_at);
 ```
 
 Mostre o QR Code (`qr_code_image_url`) ou o código copia e cola (`qr_code_data`) e acompanhe o pagamento:
 
 ```ts
-const situacao = await me.payment.status(orderId);
+const situacao = await shopper.payment.retrieveStatus(cartId);
 console.log(situacao.payment_status, situacao.transaction?.status);
 ```
 
@@ -71,8 +73,8 @@ Repita `status` a cada poucos segundos até `payment_status` ser `paid` (ou a tr
 ## Cartão
 
 ```ts
-const resultado = await me.payment.card(
-  orderId,
+const resultado = await shopper.payment.createCard(
+  cartId,
   {
     installments: 1,
     card: { holder_name: 'MARIA SOUZA', number: '4111111111111111', expiration: '12/2030', cvv: '123', brand: 'visa' },
@@ -81,7 +83,7 @@ const resultado = await me.payment.card(
 );
 console.log(resultado.status);
 
-await me.payment.card(orderId, { installments: 1, card_id: cartaoSalvoId }, { idempotencyKey: outraTentativaId });
+await shopper.payment.createCard(cartId, { installments: 1, card_id: cartaoSalvoId }, { idempotencyKey: outraTentativaId });
 ```
 
 :::danger
@@ -98,7 +100,7 @@ Em cobrança, o SDK **não** gera a chave por você. Uma chave nova a cada chama
 
 ```ts
 const tentativa = crypto.randomUUID();
-await me.payment.pix(orderId, { idempotencyKey: tentativa });
+await shopper.payment.createPix(cartId, { idempotencyKey: tentativa });
 ```
 
 ## Próximo passo

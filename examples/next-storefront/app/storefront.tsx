@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { createZeasyBrowser, isZeasyError, type OrderDetail } from '@zeasy-co/sdk/browser';
+import { createBrowserStorefront, isZeasyError, type OrderDetail } from '@zeasy-co/sdk/browser';
 
 interface Item {
   id: string;
@@ -14,7 +14,7 @@ interface Item {
 const readable = (error: unknown) => (isZeasyError(error) ? `${error.message} (${error.code})` : 'Algo deu errado.');
 
 export function Storefront({ items }: { items: Item[] }) {
-  const zeasy = useMemo(() => createZeasyBrowser({ basePath: '/api/zeasy' }), []);
+  const storefront = useMemo(() => createBrowserStorefront({ basePath: '/api/zeasy' }), []);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -33,41 +33,41 @@ export function Storefront({ items }: { items: Item[] }) {
 
   const sendCode = () =>
     run(async () => {
-      await zeasy.auth.sendSignupCode({ email }, name || 'Cliente');
+      await storefront.auth.sendSignupCode({ email }, name || 'Cliente');
       setStage('code');
       setMessage('Código enviado. Confira seu e-mail.');
     });
 
   const verify = () =>
     run(async () => {
-      await zeasy.auth.verifySignupCode({ email }, code, name || 'Cliente');
+      await storefront.auth.verifySignupCode({ email }, code, name || 'Cliente');
       setStage('logged');
-      setOrder((await zeasy.orders.getOrCreate()).order);
+      setOrder((await storefront.cart.retrieve()).cart);
     });
 
   const add = (item: Item) =>
     run(async () => {
       if (!item.skuId) return;
       const batch = { lines: [{ sku_id: item.skuId, quantity: 1, customizations: [], components: [] }] };
-      setOrder((await zeasy.orders.getOrCreate({ batches: [batch] })).order);
+      setOrder((await storefront.cart.retrieve({ batches: [batch] })).cart);
     });
 
   const checkout = () =>
     run(async () => {
       if (!order) return;
       const id = order.order_id;
-      const address = await zeasy.delivery.addAddress(id, { postal_code: '01419001', street: 'Rua das Camélias', number: '420', neighborhood: 'Jardins', city: 'São Paulo', state: 'SP' });
-      const { options } = await zeasy.delivery.options(id);
-      if (options[0]) await zeasy.delivery.apply(id, { id: options[0].id, rule_id: options[0].rule_id });
-      const detail = await zeasy.orders.get(id);
+      const address = await storefront.cart.createAddress(id, { postal_code: '01419001', street: 'Rua das Camélias', number: '420', neighborhood: 'Jardins', city: 'São Paulo', state: 'SP' });
+      const { options } = await storefront.cart.listShippingOptions(id);
+      if (options[0]) await storefront.cart.addShippingMethod(id, { id: options[0].id, rule_id: options[0].rule_id });
+      const detail = await storefront.order.retrieve(id);
       const cash = detail.payment_methods.find((m) => m.on_delivery);
-      if (cash) await zeasy.orders.update(id, { payment: cash.id, pay_on_delivery: true });
-      const { missing_fields } = await zeasy.checkout.requirements(id, 'confirm_pay_on_delivery');
+      if (cash) await storefront.cart.update(id, { payment: cash.id, pay_on_delivery: true });
+      const { missing_fields } = await storefront.cart.retrieveRequirements(id, 'confirm_pay_on_delivery');
       if (missing_fields.length) {
         setMessage(`Faltam dados do cadastro: ${missing_fields.join(', ')}. Endereço ${address.address.id} salvo.`);
         return;
       }
-      setOrder(await zeasy.checkout.confirm(id));
+      setOrder(await storefront.cart.complete(id));
       setMessage('Pedido enviado.');
     });
 

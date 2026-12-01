@@ -9,7 +9,7 @@ sidebar_position: 7
 ## Cupons do comprador
 
 ```ts
-const { coupons, points_balance } = await me.coupons.list(orderId);
+const { coupons, points_balance } = await shopper.cart.listPromotions(cartId);
 
 for (const cupom of coupons) {
   console.log(cupom.code, cupom.discount_display, cupom.eligible, cupom.blocked_reason);
@@ -22,10 +22,10 @@ Cada cupom informa se vale para este pedido (`eligible`) e, quando não vale, o 
 ## Aplicar e remover
 
 ```ts
-const comCupom = await me.coupons.apply(orderId, 'ZEASY10');
+const comCupom = await shopper.cart.addPromotion(cartId, 'ZEASY10');
 console.log(comCupom.discount, comCupom.amount_value);
 
-const semCupom = await me.coupons.remove(orderId);
+const semCupom = await shopper.cart.removePromotion(cartId);
 console.log(semCupom.discount);
 ```
 
