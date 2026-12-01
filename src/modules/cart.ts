@@ -84,7 +84,7 @@ export function cartModule(transport: Transport, businessSlug: string, session?:
       });
     },
 
-    /** Linha como está gravada na sacola. */
+    /** Linha como está gravada na sacola. Não recebe `cartId`: a rota é pelo id da linha. */
     async retrieveLineItem(lineId: string): Promise<Record<string, unknown>> {
       const response = await transport.request<Data<Record<string, unknown>>>({ method: 'GET', path: itemPath(lineId), session });
       return response.data;
@@ -101,7 +101,7 @@ export function cartModule(transport: Transport, businessSlug: string, session?:
       return response.data;
     },
 
-    /** Substitui uma linha pela configuração cotada em `quoteLineItemUpdate`. */
+    /** Substitui uma linha pela configuração cotada em `quoteLineItemUpdate`. Não recebe `cartId`: a rota é pelo id da linha. */
     updateLineItem(lineId: string, draft: LineDraft, quote: BatchQuote, options?: MutationOptions): Promise<OrderMutation> {
       return transport.request<OrderMutation>({
         method: 'PUT',

@@ -48,8 +48,8 @@ Se o contato não existe, o login responde `CUSTOMER_NOT_FOUND`: ofereça o cada
 Com a sessão você cria o cliente do comprador. O SDK não guarda estado: cada cliente nasce preso a um token.
 
 ```ts
-const eu = storefront.withSession(sessionToken);
-const perfil = await eu.customer.retrieve();
+const shopper = storefront.withSession(sessionToken);
+const perfil = await shopper.customer.retrieve();
 console.log(perfil.email, perfil.addresses.length);
 ```
 
@@ -64,7 +64,7 @@ Grave o token num cookie `HttpOnly` seu e leia-o de volta com `sessionFromCookie
 ```ts
 import { sessionFromCookie } from '@zeasy-co/sdk';
 
-async function pedidoAtual(request: Request) {
+async function sacolaAtual(request: Request) {
   const token = sessionFromCookie(request.headers.get('cookie'));
   if (!token) return null;
   const { cart } = await storefront.withSession(token).cart.retrieve();

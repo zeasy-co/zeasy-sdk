@@ -31,7 +31,7 @@ Requer Node 22 ou superior. O pacote tem três entradas: `@zeasy-co/sdk` (servid
 
 ## Fluxo geral
 
-catálogo → login → sacola → entrega → cupom → pagamento → acompanhamento. Cada seção abaixo traz o código desse passo. Nos trechos, `zeasy` é o cliente de servidor e `me` é o cliente preso à sessão do comprador (`storefront.withSession(token)`).
+catálogo → login → sacola → entrega → cupom → pagamento → acompanhamento. Cada seção abaixo traz o código desse passo. Nos trechos, `storefront` é o cliente de servidor (`createStorefront`) e `shopper` é o cliente preso à sessão do comprador (`storefront.withSession(token)`). No navegador, `createBrowserStorefront()` tem a mesma forma, sem `withSession`.
 
 ---
 
@@ -220,8 +220,8 @@ Se o contato não existe, o login responde `CUSTOMER_NOT_FOUND`: ofereça o cada
 Com a sessão você cria o cliente do comprador. O SDK não guarda estado: cada cliente nasce preso a um token.
 
 ```ts
-const eu = storefront.withSession(sessionToken);
-const perfil = await eu.customer.retrieve();
+const shopper = storefront.withSession(sessionToken);
+const perfil = await shopper.customer.retrieve();
 console.log(perfil.email, perfil.addresses.length);
 ```
 
@@ -234,7 +234,7 @@ Grave o token num cookie `HttpOnly` seu e leia-o de volta com `sessionFromCookie
 ```ts
 import { sessionFromCookie } from '@zeasy-co/sdk';
 
-async function pedidoAtual(request: Request) {
+async function sacolaAtual(request: Request) {
   const token = sessionFromCookie(request.headers.get('cookie'));
   if (!token) return null;
   const { cart } = await storefront.withSession(token).cart.retrieve();
@@ -531,7 +531,7 @@ Repita `status` a cada poucos segundos até `payment_status` ser `paid` (ou a tr
 
 ```ts
 const resultado = await shopper.payment.createCard(
-  orderId,
+  cartId,
   {
     installments: 1,
     card: { holder_name: 'MARIA SOUZA', number: '4111111111111111', expiration: '12/2030', cvv: '123', brand: 'visa' },

@@ -74,7 +74,7 @@ Repita `status` a cada poucos segundos até `payment_status` ser `paid` (ou a tr
 
 ```ts
 const resultado = await shopper.payment.createCard(
-  orderId,
+  cartId,
   {
     installments: 1,
     card: { holder_name: 'MARIA SOUZA', number: '4111111111111111', expiration: '12/2030', cvv: '123', brand: 'visa' },
