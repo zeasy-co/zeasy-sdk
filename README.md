@@ -1,6 +1,6 @@
 # @zeasy-co/sdk
 
-Monte a vitrine de uma loja com o seu próprio layout e use a Zeasy para o resto: produtos, conta do comprador, sacola, entrega, cupom, pagamento e acompanhamento do pedido.
+Monte o frontend de uma loja com o seu próprio layout e use a Zeasy para o resto: produtos, conta do comprador, sacola, entrega, cupom, pagamento e acompanhamento do pedido.
 
 [![npm](https://img.shields.io/npm/v/@zeasy-co/sdk)](https://www.npmjs.com/package/@zeasy-co/sdk)
 [![CI](https://github.com/zeasy-co/zeasy-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/zeasy-co/zeasy-sdk/actions/workflows/ci.yml)

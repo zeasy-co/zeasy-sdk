@@ -15,7 +15,7 @@ Você precisa de Node 22 ou superior e de três informações da Zeasy:
 | Slug da loja | identifica o lojista, por exemplo `minha-loja` |
 
 :::danger
-A credencial da API de Integração dá acesso à vitrine da loja: o lojista a gera no painel (Sistema, API) e marca os escopos `catalog:read`, `customers:write`, `orders:create` e `payments:write`. Ela aparece uma única vez, na criação. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
+A credencial da API de Integração é gerada pelo lojista no painel (Sistema, API), que marca os escopos que ela terá: `catalog:read` (ler o catálogo), `customers:write` (cadastrar e autenticar clientes), `orders:create` (criar pedidos) e `payments:write` (cobrar o pedido). Cada chamada exige o escopo da sua rota. Ela aparece uma única vez, na criação. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
 :::
 
 ## Instalar

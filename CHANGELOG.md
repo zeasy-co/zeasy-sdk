@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-01
+
+### Alterado
+- Documentação: a credencial da API de Integração deixa de ser descrita como acesso à "vitrine"; os escopos são independentes e a mensagem do erro `PARTNER_SCOPE_DENIED` pede o escopo da chamada.
+- Guia do catálogo descreve a busca (sem acento, palavras em qualquer ordem, vários campos).
+
 ## [0.2.0] - 2026-11-30
 
 ### Adicionado
