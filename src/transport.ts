@@ -4,6 +4,8 @@ export interface TransportConfig {
   baseUrl: string;
   /** Ausente no cliente de navegador: quem injeta a chave é o BFF. */
   appKey?: string;
+  /** Credencial da API de Integração (`pk_...`), enviada como `Authorization: PartnerKey`. */
+  apiKey?: string;
   credentials?: RequestCredentials;
   /** Padrão `true`: a API da Zeasy exige a barra final. O cliente de navegador desliga, porque o BFF a acrescenta. */
   trailingSlash?: boolean;
@@ -47,7 +49,8 @@ export function createTransport(config: TransportConfig): Transport {
   const url = `${base}${finalPath}${qs ? `?${qs}` : ''}`;
 
     const finalHeaders: Record<string, string> = { Accept: 'application/json', ...headers };
-    if (config.appKey) finalHeaders['X-Zeasy-App-Key'] = config.appKey;
+    if (config.apiKey) finalHeaders.Authorization = `PartnerKey ${config.apiKey}`;
+    else if (config.appKey) finalHeaders['X-Zeasy-App-Key'] = config.appKey;
     if (session) finalHeaders['X-Store-Token'] = session;
     if (body !== undefined) finalHeaders['Content-Type'] = 'application/json';
 

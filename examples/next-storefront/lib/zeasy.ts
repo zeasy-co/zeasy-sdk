@@ -8,9 +8,9 @@ function env(name: string): string {
 
 export const zeasyConfig = {
   baseUrl: env('ZEASY_API_URL'),
-  appKey: env('ZEASY_APP_KEY'),
+  apiKey: env('ZEASY_API_KEY'),
   businessSlug: env('ZEASY_BUSINESS_SLUG'),
 };
 
-/** Cliente de servidor: a chave de app fica aqui e nunca chega ao navegador. */
+/** Cliente de servidor: a credencial fica aqui e nunca chega ao navegador. */
 export const zeasy = createZeasy(zeasyConfig);

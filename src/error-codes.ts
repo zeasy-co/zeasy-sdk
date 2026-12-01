@@ -9,7 +9,10 @@ const define = <T extends Record<string, ErrorCodeInfo>>(codes: T): T => codes;
 
 /** Códigos de `ZeasyError.code` que a vitrine deve tratar. A API pode devolver outros: trate o desconhecido como erro genérico e mostre `message`. */
 export const errorCodes = define({
-  APP_IDENTITY_REQUIRED: { meaning: 'A API não reconheceu a chave de app.', action: 'Confira `ZEASY_APP_KEY`. É erro de configuração, não de comprador.' },
+  APP_IDENTITY_REQUIRED: { meaning: 'A API não recebeu uma credencial.', action: 'Confira `ZEASY_API_KEY`. É erro de configuração, não de comprador.' },
+  PARTNER_KEY_INVALID: { meaning: 'A credencial da API de Integração não existe ou foi revogada.', action: 'Gere outra no painel (Sistema, API) e atualize `ZEASY_API_KEY`. É erro de configuração.' },
+  PARTNER_SCOPE_DENIED: { meaning: 'A credencial não tem o escopo que esta chamada exige.', action: 'No painel, gere uma credencial com `catalog:read`, `customers:write`, `orders:create` e `payments:write`.' },
+  PARTNER_BUSINESS_MISMATCH: { meaning: 'A credencial pertence a outra loja.', action: 'Use a credencial gerada na loja de `businessSlug`.' },
   CHANNEL_NOT_FOUND: { meaning: 'A loja não tem canal de venda ativo para esta chave.', action: 'Confira o slug e se o canal foi ativado. Mostre "loja indisponível".' },
   CHANNEL_UNAVAILABLE: { meaning: 'A loja está pausada ou em manutenção.', action: 'Mostre `channel.maintenance_message` de `context.get()`; não ofereça compra.' },
   CUSTOMER_AUTH_REQUIRED: { meaning: 'Não há sessão de comprador válida.', action: 'Leve o comprador ao login e repita a chamada depois.' },

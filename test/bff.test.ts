@@ -55,6 +55,13 @@ describe('repasse', () => {
     expect(calls[0].headers.get('X-Zeasy-App-Key')).toBe('chave-secreta');
   });
 
+  it('com a credencial da API de Integração repassa Authorization PartnerKey e ignora o Authorization do navegador', async () => {
+    const { bff, calls } = setup(undefined, { appKey: undefined, apiKey: 'pk_credencial' });
+    await bff(req('ordering/catalog/', { headers: { Authorization: 'PartnerKey roubada' } }));
+    expect(calls[0].headers.get('Authorization')).toBe('PartnerKey pk_credencial');
+    expect(calls[0].headers.get('X-Zeasy-App-Key')).toBeNull();
+  });
+
   it('descarta a chave e o token que o navegador mandar nos cabeçalhos', async () => {
     const { bff, calls } = setup();
     await bff(req('ordering/catalog/', { headers: { 'X-Zeasy-App-Key': 'roubada', 'X-Store-Token': 'x.y.z', Authorization: 'Bearer abc' } }));

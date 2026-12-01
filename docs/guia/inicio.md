@@ -15,7 +15,7 @@ Você precisa de Node 22 ou superior e de três informações da Zeasy:
 | Slug da loja | identifica o lojista, por exemplo `minha-loja` |
 
 :::danger
-A chave de app dá acesso ao canal de venda da loja. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
+A credencial da API de Integração dá acesso à vitrine da loja: o lojista a gera no painel (Sistema, API) e marca os escopos `catalog:read`, `customers:write`, `orders:create` e `payments:write`. Ela aparece uma única vez, na criação. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
 :::
 
 ## Instalar
@@ -31,7 +31,7 @@ import { createZeasy } from '@zeasy-co/sdk';
 
 const zeasy = createZeasy({
   baseUrl: process.env.ZEASY_API_URL!,
-  appKey: process.env.ZEASY_APP_KEY!,
+  apiKey: process.env.ZEASY_API_KEY!,
   businessSlug: process.env.ZEASY_BUSINESS_SLUG!,
 });
 
@@ -55,7 +55,7 @@ try {
   await zeasy.context.get();
 } catch (error) {
   if (isZeasyError(error) && error.code === 'APP_IDENTITY_REQUIRED') {
-    console.error('A chave de app está errada ou ausente.');
+    console.error('A credencial está errada, revogada ou sem escopo.');
   } else {
     throw error;
   }

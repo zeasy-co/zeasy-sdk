@@ -45,7 +45,7 @@ Você precisa de Node 22 ou superior e de três informações da Zeasy:
 | Chave de app | identifica o canal de venda da loja; segredo de servidor |
 | Slug da loja | identifica o lojista, por exemplo `minha-loja` |
 
-> **Atenção:** A chave de app dá acesso ao canal de venda da loja. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
+> **Atenção:** A credencial da API de Integração dá acesso à vitrine da loja: o lojista a gera no painel (Sistema, API) e marca os escopos `catalog:read`, `customers:write`, `orders:create` e `payments:write`. Ela aparece uma única vez, na criação. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
 
 ## Instalar
 
@@ -60,7 +60,7 @@ import { createZeasy } from '@zeasy-co/sdk';
 
 const zeasy = createZeasy({
   baseUrl: process.env.ZEASY_API_URL!,
-  appKey: process.env.ZEASY_APP_KEY!,
+  apiKey: process.env.ZEASY_API_KEY!,
   businessSlug: process.env.ZEASY_BUSINESS_SLUG!,
 });
 
@@ -84,7 +84,7 @@ try {
   await zeasy.context.get();
 } catch (error) {
   if (isZeasyError(error) && error.code === 'APP_IDENTITY_REQUIRED') {
-    console.error('A chave de app está errada ou ausente.');
+    console.error('A credencial está errada, revogada ou sem escopo.');
   } else {
     throw error;
   }
@@ -630,12 +630,12 @@ Categorias: `order`, `payment`, `catalog`, `delivery` e `other`. A mensagem tem 
 
 # BFF e navegador
 
-O navegador do comprador **não pode** falar direto com a Zeasy: a chave de app apareceria no código da página. A solução é um BFF no seu servidor, que guarda a chave e a sessão.
+O navegador do comprador **não pode** falar direto com a Zeasy: a credencial apareceria no código da página. A solução é um BFF no seu servidor, que guarda a credencial e a sessão.
 
 ## O que o BFF faz
 
 - repassa **só** as rotas que o SDK usa; qualquer outra responde `ROUTE_NOT_FOUND`;
-- injeta a chave de app e descarta qualquer chave ou token que o navegador enviar;
+- injeta a credencial e descarta qualquer chave ou token que o navegador enviar;
 - prende todas as chamadas à loja configurada (o `business_slug` do navegador é trocado);
 - repassa o `Idempotency-Key` e o IP do comprador;
 - grava a sessão num cookie `HttpOnly`, sem `Domain`, que o JavaScript do navegador não lê;
@@ -651,7 +651,7 @@ import { createBff } from '@zeasy-co/sdk/bff';
 
 const handler = createBff({
   baseUrl: process.env.ZEASY_API_URL!,
-  appKey: process.env.ZEASY_APP_KEY!,
+  apiKey: process.env.ZEASY_API_KEY!,
   businessSlug: process.env.ZEASY_BUSINESS_SLUG!,
 });
 
@@ -704,7 +704,7 @@ O repositório do SDK traz um exemplo completo em `examples/next-storefront`.
 
 ## Checklist de segurança
 
-- A chave de app só existe em variável de ambiente do servidor.
+- A credencial só existe em variável de ambiente do servidor.
 - O código do navegador importa `@zeasy-co/sdk/browser`, nunca `@zeasy-co/sdk`.
 - Não registre corpos de requisição do pagamento.
 - Sirva a vitrine em HTTPS, para o cookie de sessão trafegar protegido.
@@ -744,7 +744,10 @@ Os mesmos códigos estão no objeto `errorCodes` do SDK, para você usar no cód
 
 | Código | O que aconteceu | O que fazer |
 |---|---|---|
-| `APP_IDENTITY_REQUIRED` | A API não reconheceu a chave de app. | Confira `ZEASY_APP_KEY`. É erro de configuração, não de comprador. |
+| `APP_IDENTITY_REQUIRED` | A API não recebeu uma credencial. | Confira `ZEASY_API_KEY`. É erro de configuração, não de comprador. |
+| `PARTNER_KEY_INVALID` | A credencial da API de Integração não existe ou foi revogada. | Gere outra no painel (Sistema, API) e atualize `ZEASY_API_KEY`. É erro de configuração. |
+| `PARTNER_SCOPE_DENIED` | A credencial não tem o escopo que esta chamada exige. | No painel, gere uma credencial com `catalog:read`, `customers:write`, `orders:create` e `payments:write`. |
+| `PARTNER_BUSINESS_MISMATCH` | A credencial pertence a outra loja. | Use a credencial gerada na loja de `businessSlug`. |
 | `CHANNEL_NOT_FOUND` | A loja não tem canal de venda ativo para esta chave. | Confira o slug e se o canal foi ativado. Mostre "loja indisponível". |
 | `CHANNEL_UNAVAILABLE` | A loja está pausada ou em manutenção. | Mostre `channel.maintenance_message` de `context.get()`; não ofereça compra. |
 | `CUSTOMER_AUTH_REQUIRED` | Não há sessão de comprador válida. | Leve o comprador ao login e repita a chamada depois. |
@@ -817,8 +820,10 @@ declare function sessionFromCookie(cookieHeader: string | null | undefined): str
 interface ZeasyConfig {
     /** Endereço do backoffice da Zeasy, sem barra final. */
     baseUrl: string;
-    /** Chave de app do canal de venda. Segredo de servidor: nunca vai ao navegador. */
-    appKey: string;
+    /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
+    apiKey?: string;
+    /** Chave de app do canal de venda, só para os apps da própria Zeasy. Use `apiKey`. */
+    appKey?: string;
     /** Slug da loja do seller. */
     businessSlug: string;
     fetch?: typeof fetch;
@@ -901,7 +906,7 @@ declare function createZeasy(config: ZeasyConfig): {
             options(orderId: string): Promise<DeliveryOptions>;
             apply(orderId: string, option: {
                 id: string;
-                rule_id?: string;
+                rule_id? /** Slug da loja do seller. */: string;
             }): Promise<OrderDetail>;
             discard(orderId: string): Promise<OrderDetail>;
             addAddress(orderId: string, input: AddressInput): Promise<OrderAddressResult>;
@@ -957,6 +962,18 @@ interface ErrorCodeInfo {
 /** Códigos de `ZeasyError.code` que a vitrine deve tratar. A API pode devolver outros: trate o desconhecido como erro genérico e mostre `message`. */
 declare const errorCodes: {
     APP_IDENTITY_REQUIRED: {
+        meaning: string;
+        action: string;
+    };
+    PARTNER_KEY_INVALID: {
+        meaning: string;
+        action: string;
+    };
+    PARTNER_SCOPE_DENIED: {
+        meaning: string;
+        action: string;
+    };
+    PARTNER_BUSINESS_MISMATCH: {
         meaning: string;
         action: string;
     };
@@ -1152,8 +1169,10 @@ export { AddressBookEntry, AddressInput, AddressPage, AuthConfig, type AuthSessi
 interface BffConfig {
     /** Endereço do backoffice da Zeasy. */
     baseUrl: string;
-    /** Chave de app do canal; só existe aqui, nunca no navegador. */
-    appKey: string;
+    /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine; só existe aqui, nunca no navegador. */
+    apiKey?: string;
+    /** Chave de app do canal, só para os apps da própria Zeasy. Use `apiKey`. */
+    appKey?: string;
     /** Loja única atendida por este BFF; o que o navegador mandar é substituído por ela. */
     businessSlug: string;
     /** Onde o handler está montado; o navegador chama `{basePath}/api/v1/...`. Padrão `/api/zeasy`. */
