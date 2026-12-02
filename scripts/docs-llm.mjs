@@ -28,6 +28,10 @@ Este documento é o contexto completo para você, assistente de código, ajudar 
 - A chave de app (\`appKey\`) é um segredo de servidor. Ela nunca vai para o navegador, para o HTML, para variável pública (\`NEXT_PUBLIC_*\`) nem para o repositório. O navegador usa o BFF e o cliente de navegador descritos adiante.
 - O pedido aberto do comprador é a sacola. Toda alteração de linha exige cotar antes (\`preview\`) e gravar com a cotação.
 - Toda cobrança (Pix e cartão) exige \`idempotencyKey\`. Gere uma por tentativa de pagamento e reuse a mesma ao repetir a mesma tentativa.
+- O pedido devolvido por toda alteração (item, endereço, entrega, cupom) é a fonte da verdade. Substitua o pedido em estado por ele e derive de lá a seleção da entrega, o frete, o desconto e o total. Não mantenha estado paralelo nem recalcule.
+- Nunca guarde o id da sacola ou do pedido entre sessões (localStorage, cookie próprio, URL). Depois de login, cadastro ou logout, chame \`cart.retrieve()\` e use só o \`cart.id\` que ele devolver: o pedido é do comprador, e outro comprador recebe \`ORDER_NOT_FOUND\`.
+- Não chame sacola, pedido ou checkout antes de existir sessão: sem ela a API responde \`CUSTOMER_AUTH_REQUIRED\` (401).
+- Nunca engula um erro: mostre ao comprador a \`message\` do \`ZeasyError\`. Ao depurar, peça primeiro o status e o \`error.code\` da resposta, na aba Network, antes de alterar o código.
 - Decida erros por \`error.code\`, nunca pelo texto de \`message\`. A tabela de códigos está no fim.
 - Número de cartão e CVV passam pelo seu servidor só em trânsito, sem log e sem gravação.
 

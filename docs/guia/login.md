@@ -74,6 +74,14 @@ async function sacolaAtual(request: Request) {
 
 Se repassar o `Set-Cookie` da API ao navegador, troque o `Path` e remova o `Domain`: a API grava o cookie com o caminho da loja. O BFF faz isso por você.
 
+### Depois do login
+
+1. Chame `cart.retrieve()` com a sessão nova. Se havia itens na sacola local, envie-os em `batches`.
+2. Descarte qualquer id de sacola ou pedido guardado antes do login.
+3. Só então chame entrega, cupom e pagamento.
+
+Chamadas de sacola ou checkout antes da sessão existir respondem `CUSTOMER_AUTH_REQUIRED` (401). Com o BFF, a sessão está no cookie `HttpOnly` `store_token`; se as chamadas seguintes voltam 401 logo após o login, confira nas DevTools (Application, Cookies) se o cookie foi gravado e se o `cookiePath` do BFF cobre as rotas do checkout.
+
 ## Dados do comprador
 
 ```ts
