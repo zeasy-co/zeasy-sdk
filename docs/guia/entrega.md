@@ -54,6 +54,7 @@ console.log(pedido.delivery_fee, pedido.amount_value);
 await shopper.cart.deleteShippingMethod(cartId);
 ```
 
+- A opção aplicada está em `pedido.delivery.option_id`. Marque como selecionada a opção com `opcao.id === pedido.delivery.option_id`. Não use `delivery.id` (é o id do pedido) nem `delivery.rule_id`: com transportadora (PAC, SEDEX) várias opções compartilham a mesma regra, e só `option_id` as distingue.
 - Sem endereço no pedido, `options` responde `DELIVERY_OPTIONS_UNAVAILABLE`: peça o endereço antes.
 - `free_shipping_min_amount` indica a partir de quanto o frete é grátis, quando a loja oferece.
 - Depois de qualquer alteração na sacola, confira `delivery_fee` e `amount_value` no pedido devolvido em vez de assumir o valor anterior.

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Adicionado
+- `OrderDetail.delivery.option_id`: id da opção de entrega aplicada. O guia de entrega explica como marcar a opção escolhida.
+
 ## [0.2.1] - 2026-12-01
 
 ### Alterado
