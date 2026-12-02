@@ -23,7 +23,9 @@ for (const forma of pedido.payment_methods) {
 }
 ```
 
-`payment_type` é `'PIX'`, `'CREDIT_CARD'`, `'DEBIT_CARD'`, `'BANK_SLIP'` ou `'CASH'`. Para cobrar com Pix, escolha a forma com `payment_type === 'PIX'`; para cartão, `'CREDIT_CARD'` ou `'DEBIT_CARD'`.
+`payment_type` é `'PIX'`, `'CREDIT_CARD'`, `'DEBIT_CARD'`, `'BANK_SLIP'` ou `'CASH'`. Para cobrar com Pix, escolha a forma com `payment_type === 'PIX'`; para cartão de crédito, `'CREDIT_CARD'`.
+
+**Só mostre formulário de cobrança (QR Code, dados do cartão) quando `forma.charged_online` for `true`.** O campo é `true` apenas se a Zeasy cobra aquela forma agora: ela está no checkout, é online e a loja tem conta aprovada cujo provedor a processa (por exemplo, um provedor só de Pix não cobra cartão). Com `false`, a forma é só informativa: o comprador a escolhe, não digita cartão nem recebe QR Code, e o lojista confirma o pagamento depois. Cartão de débito nunca é cobrado online. Não decida isso por `has_payment_provider`, que vale para a loja inteira.
 
 Escolha a forma no pedido:
 

@@ -1,4 +1,4 @@
-# Construir uma vitrine com o @zeasy-co/sdk (v0.2.1)
+# Construir uma vitrine com o @zeasy-co/sdk (v0.2.2)
 
 Este documento é o contexto completo para você, assistente de código, ajudar uma agência a construir o layout de ecommerce de uma loja sobre a plataforma Zeasy.
 
@@ -10,6 +10,10 @@ Este documento é o contexto completo para você, assistente de código, ajudar 
 - A chave de app (`appKey`) é um segredo de servidor. Ela nunca vai para o navegador, para o HTML, para variável pública (`NEXT_PUBLIC_*`) nem para o repositório. O navegador usa o BFF e o cliente de navegador descritos adiante.
 - O pedido aberto do comprador é a sacola. Toda alteração de linha exige cotar antes (`preview`) e gravar com a cotação.
 - Toda cobrança (Pix e cartão) exige `idempotencyKey`. Gere uma por tentativa de pagamento e reuse a mesma ao repetir a mesma tentativa.
+- O pedido devolvido por toda alteração (item, endereço, entrega, cupom) é a fonte da verdade. Substitua o pedido em estado por ele e derive de lá a seleção da entrega, o frete, o desconto e o total. Não mantenha estado paralelo nem recalcule.
+- Nunca guarde o id da sacola ou do pedido entre sessões (localStorage, cookie próprio, URL). Depois de login, cadastro ou logout, chame `cart.retrieve()` e use só o `cart.id` que ele devolver: o pedido é do comprador, e outro comprador recebe `ORDER_NOT_FOUND`.
+- Não chame sacola, pedido ou checkout antes de existir sessão: sem ela a API responde `CUSTOMER_AUTH_REQUIRED` (401).
+- Nunca engula um erro: mostre ao comprador a `message` do `ZeasyError`. Ao depurar, peça primeiro o status e o `error.code` da resposta, na aba Network, antes de alterar o código.
 - Decida erros por `error.code`, nunca pelo texto de `message`. A tabela de códigos está no fim.
 - Número de cartão e CVV passam pelo seu servidor só em trânsito, sem log e sem gravação.
 
@@ -355,6 +359,14 @@ async function sacolaAtual(request: Request) {
 
 Se repassar o `Set-Cookie` da API ao navegador, troque o `Path` e remova o `Domain`: a API grava o cookie com o caminho da loja. O BFF faz isso por você.
 
+### Depois do login
+
+1. Chame `cart.retrieve()` com a sessão nova. Se havia itens na sacola local, envie-os em `batches`.
+2. Descarte qualquer id de sacola ou pedido guardado antes do login.
+3. Só então chame entrega, cupom e pagamento.
+
+Chamadas de sacola ou checkout antes da sessão existir respondem `CUSTOMER_AUTH_REQUIRED` (401). Com o BFF, a sessão está no cookie `HttpOnly` `store_token`; se as chamadas seguintes voltam 401 logo após o login, confira nas DevTools (Application, Cookies) se o cookie foi gravado e se o `cookiePath` do BFF cobre as rotas do checkout.
+
 ## Dados do comprador
 
 ```ts
@@ -413,6 +425,10 @@ console.log(cart.lines.length);
 ```
 
 Com `batches`, a chamada leva `Idempotency-Key`. Repetir com a mesma chave **não duplica** os itens, então é seguro reenviar depois de uma falha de rede. Sem `idempotencyKey`, o SDK gera uma nova a cada chamada.
+
+### Não guarde o id da sacola
+
+O id da sacola pertence ao comprador logado. Não o grave em `localStorage`, em cookie próprio nem na URL para reusar depois. Se o comprador entrar, sair ou trocar de conta, o id guardado deixa de valer e a API responde `ORDER_NOT_FOUND` ("Pedido não encontrado ou sem acesso"). Depois de qualquer login, cadastro ou logout, chame `cart.retrieve()` e use apenas o `cart.id` devolvido.
 
 ## Adicionar itens: cotar, depois gravar
 
@@ -529,6 +545,11 @@ console.log(pedido.delivery_fee, pedido.amount_value);
 await shopper.cart.deleteShippingMethod(cartId);
 ```
 
+- A opção aplicada está em `pedido.delivery.option_id`. Marque como selecionada a opção com `opcao.id === pedido.delivery.option_id`. Não use `delivery.id` (é o id do pedido) nem `delivery.rule_id`: com transportadora (PAC, SEDEX) várias opções compartilham a mesma regra, e só `option_id` as distingue.
+- Várias opções podem compartilhar a mesma regra (por exemplo PAC e SEDEX de uma transportadora). Por isso o `id` da opção é o que a identifica; `rule_id` não.
+- A opção aplicada continua no pedido ao recarregar a página: ao montar a tela, marque o rádio a partir de `pedido.delivery.option_id`, e não só no clique.
+- Trocar o endereço ou o tipo do pedido (entrega, retirada) **descarta** a opção aplicada: `delivery.option_id` volta nulo e o frete, a zero, até o comprador escolher de novo. Depois dessas trocas, liste as opções de novo.
+- Mostre `delivery_fee` do pedido devolvido (frete `0` é "Grátis") e `amount_value` como total, que já inclui frete e cupom.
 - Sem endereço no pedido, `options` responde `DELIVERY_OPTIONS_UNAVAILABLE`: peça o endereço antes.
 - `free_shipping_min_amount` indica a partir de quanto o frete é grátis, quando a loja oferece.
 - Depois de qualquer alteração na sacola, confira `delivery_fee` e `amount_value` no pedido devolvido em vez de assumir o valor anterior.
@@ -591,7 +612,9 @@ for (const forma of pedido.payment_methods) {
 }
 ```
 
-`payment_type` é `'PIX'`, `'CREDIT_CARD'`, `'DEBIT_CARD'`, `'BANK_SLIP'` ou `'CASH'`. Para cobrar com Pix, escolha a forma com `payment_type === 'PIX'`; para cartão, `'CREDIT_CARD'` ou `'DEBIT_CARD'`.
+`payment_type` é `'PIX'`, `'CREDIT_CARD'`, `'DEBIT_CARD'`, `'BANK_SLIP'` ou `'CASH'`. Para cobrar com Pix, escolha a forma com `payment_type === 'PIX'`; para cartão de crédito, `'CREDIT_CARD'`.
+
+**Só mostre formulário de cobrança (QR Code, dados do cartão) quando `forma.charged_online` for `true`.** O campo é `true` apenas se a Zeasy cobra aquela forma agora: ela está no checkout, é online e a loja tem conta aprovada cujo provedor a processa (por exemplo, um provedor só de Pix não cobra cartão). Com `false`, a forma é só informativa: o comprador a escolhe, não digita cartão nem recebe QR Code, e o lojista confirma o pagamento depois. Cartão de débito nunca é cobrado online. Não decida isso por `has_payment_provider`, que vale para a loja inteira.
 
 Escolha a forma no pedido:
 
@@ -914,10 +937,10 @@ Assinaturas exatas de tudo que o pacote exporta. Os nomes de tipo abreviados (po
 ### index.d.ts
 
 ```ts
-import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-CzKYQyF7.js';
-export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-CzKYQyF7.js';
-import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-LUCNE7Ud.js';
-export { Z as ZeasyError, f as ZeasyErrorInit, i as isZeasyError } from './errors-LUCNE7Ud.js';
+import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-Cbfx_NrQ.js';
+export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-Cbfx_NrQ.js';
+import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-e8HDN89g.js';
+export { Z as ZeasyError, f as ZeasyErrorInit, i as isZeasyError } from './errors-e8HDN89g.js';
 
 declare const SESSION_COOKIE = "store_token";
 interface AuthSession<TCustomer = unknown> {
@@ -1300,10 +1323,10 @@ export { type BffConfig, type BffHandler, createBff };
 ### browser.d.ts
 
 ```ts
-import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-LUCNE7Ud.js';
-export { Z as ZeasyError, i as isZeasyError } from './errors-LUCNE7Ud.js';
-import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-CzKYQyF7.js';
-export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-CzKYQyF7.js';
+import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-e8HDN89g.js';
+export { Z as ZeasyError, i as isZeasyError } from './errors-e8HDN89g.js';
+import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-Cbfx_NrQ.js';
+export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-Cbfx_NrQ.js';
 
 interface BrowserStorefrontConfig {
     /** Onde o `createBff` está montado. Padrão `/api/zeasy`. */
@@ -1431,7 +1454,7 @@ export { AddressBookEntry, AddressInput, AuthConfig, AvailableCoupon, BatchQuote
 ### errors.d.ts
 
 ```ts
-import { X as OrderType, e as AddressBookEntry } from './types-CzKYQyF7.js';
+import { X as OrderType, e as AddressBookEntry } from './types-Cbfx_NrQ.js';
 
 interface ChargeOptions {
     /** Obrigatória. Guarde-a por tentativa de pagamento e reenvie a mesma ao repetir: chave nova cobra de novo. */
@@ -1517,7 +1540,7 @@ export { type AddressPage as A, type Contact as C, type MutationOptions as M, ty
 ### selection.d.ts
 
 ```ts
-import { w as BundleSlot, J as CustomizationGroup, a3 as Sku, a4 as VariantAxis, b as CatalogItem, L as LineInput, U as OrderLine } from './types-CzKYQyF7.js';
+import { w as BundleSlot, J as CustomizationGroup, a3 as Sku, a4 as VariantAxis, b as CatalogItem, L as LineInput, U as OrderLine } from './types-Cbfx_NrQ.js';
 
 interface Selection {
     values: Record<string, string>;
@@ -1927,6 +1950,7 @@ interface OrderPaymentMethod {
     fee_value: Money | null;
     fee_display: string;
     max_installments: number;
+    charged_online: boolean;
     is_active: boolean;
 }
 interface OrderLine {
@@ -2036,6 +2060,7 @@ interface OrderDetail {
         type: OrderType;
         fee: Money;
         rule_id: string | null;
+        option_id: string | null;
         estimated_time: string | null;
     };
     delivery_address: CustomerAddress | null;
