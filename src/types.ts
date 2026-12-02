@@ -305,6 +305,7 @@ export interface OrderPaymentMethod {
   fee_value: Money | null;
   fee_display: string;
   max_installments: number;
+  charged_online: boolean;
   is_active: boolean;
 }
 
@@ -387,7 +388,7 @@ export interface OrderDetail {
   discount_info: DiscountInfo | null;
   customer: { id: string; name: string; email: string | null; wa_id: string | null; document: string | null; addresses: CustomerAddress[] };
   lines: OrderLine[];
-  delivery: { id: string; type: OrderType; fee: Money; rule_id: string | null; estimated_time: string | null };
+  delivery: { id: string; type: OrderType; fee: Money; rule_id: string | null; option_id: string | null; estimated_time: string | null };
   delivery_address: CustomerAddress | null;
   payment_methods: OrderPaymentMethod[];
   business: {

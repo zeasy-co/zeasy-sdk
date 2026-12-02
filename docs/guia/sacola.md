@@ -25,6 +25,10 @@ console.log(cart.lines.length);
 
 Com `batches`, a chamada leva `Idempotency-Key`. Repetir com a mesma chave **não duplica** os itens, então é seguro reenviar depois de uma falha de rede. Sem `idempotencyKey`, o SDK gera uma nova a cada chamada.
 
+### Não guarde o id da sacola
+
+O id da sacola pertence ao comprador logado. Não o grave em `localStorage`, em cookie próprio nem na URL para reusar depois. Se o comprador entrar, sair ou trocar de conta, o id guardado deixa de valer e a API responde `ORDER_NOT_FOUND` ("Pedido não encontrado ou sem acesso"). Depois de qualquer login, cadastro ou logout, chame `cart.retrieve()` e use apenas o `cart.id` devolvido.
+
 ## Adicionar itens: cotar, depois gravar
 
 Gravar sempre parte de uma cotação. A cotação carrega as versões de catálogo e de preço que você viu; se algo mudar até a gravação, a API recusa em vez de cobrar um valor diferente.

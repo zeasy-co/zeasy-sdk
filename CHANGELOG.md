@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Adicionado
+- `OrderPaymentMethod.charged_online`: `true` só quando a Zeasy cobra a forma agora. O guia de pagamento manda mostrar formulário de cobrança só nesse caso.
+- `OrderDetail.delivery.option_id`: id da opção de entrega aplicada. O guia de entrega explica como marcar a opção escolhida.
+
+### Alterado
+- Documentação (guias e `sdk-docs-llm.md`): o pedido devolvido é a fonte da verdade; não guardar o id da sacola entre sessões e refazer a sacola depois do login; sessão e `CUSTOMER_AUTH_REQUIRED`; opção de entrega aplicada, várias opções por regra e descarte ao trocar endereço; não engolir erro e pedir status e `error.code` ao depurar.
+
 ## [0.2.1] - 2026-12-01
 
 ### Alterado
