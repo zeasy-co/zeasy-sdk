@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Adicionado
+- `OrderPaymentMethod.charged_online`: `true` só quando a Zeasy cobra a forma agora. O guia de pagamento manda mostrar formulário de cobrança só nesse caso.
 - `OrderDetail.delivery.option_id`: id da opção de entrega aplicada. O guia de entrega explica como marcar a opção escolhida.
 
 ### Alterado

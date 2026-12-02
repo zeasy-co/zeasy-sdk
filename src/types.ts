@@ -305,6 +305,7 @@ export interface OrderPaymentMethod {
   fee_value: Money | null;
   fee_display: string;
   max_installments: number;
+  charged_online: boolean;
   is_active: boolean;
 }
 

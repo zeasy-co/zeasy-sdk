@@ -612,7 +612,9 @@ for (const forma of pedido.payment_methods) {
 }
 ```
 
-`payment_type` é `'PIX'`, `'CREDIT_CARD'`, `'DEBIT_CARD'`, `'BANK_SLIP'` ou `'CASH'`. Para cobrar com Pix, escolha a forma com `payment_type === 'PIX'`; para cartão, `'CREDIT_CARD'` ou `'DEBIT_CARD'`.
+`payment_type` é `'PIX'`, `'CREDIT_CARD'`, `'DEBIT_CARD'`, `'BANK_SLIP'` ou `'CASH'`. Para cobrar com Pix, escolha a forma com `payment_type === 'PIX'`; para cartão de crédito, `'CREDIT_CARD'`.
+
+**Só mostre formulário de cobrança (QR Code, dados do cartão) quando `forma.charged_online` for `true`.** O campo é `true` apenas se a Zeasy cobra aquela forma agora: ela está no checkout, é online e a loja tem conta aprovada cujo provedor a processa (por exemplo, um provedor só de Pix não cobra cartão). Com `false`, a forma é só informativa: o comprador a escolhe, não digita cartão nem recebe QR Code, e o lojista confirma o pagamento depois. Cartão de débito nunca é cobrado online. Não decida isso por `has_payment_provider`, que vale para a loja inteira.
 
 Escolha a forma no pedido:
 
@@ -935,10 +937,10 @@ Assinaturas exatas de tudo que o pacote exporta. Os nomes de tipo abreviados (po
 ### index.d.ts
 
 ```ts
-import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-D3d-hprK.js';
-export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-D3d-hprK.js';
-import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-lGQLmOMI.js';
-export { Z as ZeasyError, f as ZeasyErrorInit, i as isZeasyError } from './errors-lGQLmOMI.js';
+import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-Cbfx_NrQ.js';
+export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-Cbfx_NrQ.js';
+import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-e8HDN89g.js';
+export { Z as ZeasyError, f as ZeasyErrorInit, i as isZeasyError } from './errors-e8HDN89g.js';
 
 declare const SESSION_COOKIE = "store_token";
 interface AuthSession<TCustomer = unknown> {
@@ -1321,10 +1323,10 @@ export { type BffConfig, type BffHandler, createBff };
 ### browser.d.ts
 
 ```ts
-import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-lGQLmOMI.js';
-export { Z as ZeasyError, i as isZeasyError } from './errors-lGQLmOMI.js';
-import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-D3d-hprK.js';
-export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-D3d-hprK.js';
+import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-e8HDN89g.js';
+export { Z as ZeasyError, i as isZeasyError } from './errors-e8HDN89g.js';
+import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-Cbfx_NrQ.js';
+export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-Cbfx_NrQ.js';
 
 interface BrowserStorefrontConfig {
     /** Onde o `createBff` está montado. Padrão `/api/zeasy`. */
@@ -1452,7 +1454,7 @@ export { AddressBookEntry, AddressInput, AuthConfig, AvailableCoupon, BatchQuote
 ### errors.d.ts
 
 ```ts
-import { X as OrderType, e as AddressBookEntry } from './types-D3d-hprK.js';
+import { X as OrderType, e as AddressBookEntry } from './types-Cbfx_NrQ.js';
 
 interface ChargeOptions {
     /** Obrigatória. Guarde-a por tentativa de pagamento e reenvie a mesma ao repetir: chave nova cobra de novo. */
@@ -1538,7 +1540,7 @@ export { type AddressPage as A, type Contact as C, type MutationOptions as M, ty
 ### selection.d.ts
 
 ```ts
-import { w as BundleSlot, J as CustomizationGroup, a3 as Sku, a4 as VariantAxis, b as CatalogItem, L as LineInput, U as OrderLine } from './types-D3d-hprK.js';
+import { w as BundleSlot, J as CustomizationGroup, a3 as Sku, a4 as VariantAxis, b as CatalogItem, L as LineInput, U as OrderLine } from './types-Cbfx_NrQ.js';
 
 interface Selection {
     values: Record<string, string>;
@@ -1642,7 +1644,7 @@ declare function selectedQuantity(product: CatalogItem, selection: Selection): n
 export { type OptionEntry, type Selection, activeTier, axisDistinct, axisHint, axisProblem, axisSection, axisTotal, canIncrementAxisValue, canIncrementChoice, changeAxisUnits, changeChoiceUnits, changeComponent, clampQuantity, describeLine, describeLines, describeOrderLine, distributingAxis, groupDistinct, groupHint, groupSection, groupUnits, hasOptions, initialSelection, isGroupFull, isGroupRequired, isPriceTierGroup, isSellable, isValueSelectable, lineFromOrderLine, maxQuantityFor, minQuantity, missingSections, nextQuantity, nextTier, orderedOptions, pendingFixedAxes, quantityProblem, quantityStep, quickLine, requiresConfiguration, resolveSku, resolveSkuForValue, sameConfiguration, sectionIds, selectValue, selectedQuantity, selectionFromLines, selectionProblems, sellableSkus, slotCount, slotHint, slotSection, toLine, toLines, toggleChoice };
 ```
 
-### types-D3d-hprK.d.ts
+### types.d.ts
 
 ```ts
 type Money = string;
@@ -1948,6 +1950,7 @@ interface OrderPaymentMethod {
     fee_value: Money | null;
     fee_display: string;
     max_installments: number;
+    charged_online: boolean;
     is_active: boolean;
 }
 interface OrderLine {
