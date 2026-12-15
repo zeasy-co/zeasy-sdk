@@ -956,7 +956,7 @@ declare function sessionFromCookie(cookieHeader: string | null | undefined): str
 interface StorefrontConfig {
     /** Endereço do backoffice da Zeasy, sem barra final. */
     baseUrl: string;
-    /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
+    /** Credencial da API de Integração (`zk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
     apiKey?: string;
     /** Chave de app do canal de venda, só para os apps da própria Zeasy. Use `apiKey`. */
     appKey?: string;
@@ -1295,7 +1295,7 @@ export { AddressBookEntry, AddressInput, AddressPage, AuthConfig, type AuthSessi
 interface BffConfig {
     /** Endereço do backoffice da Zeasy. */
     baseUrl: string;
-    /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine; só existe aqui, nunca no navegador. */
+    /** Credencial da API de Integração (`zk_...`) com os escopos de vitrine; só existe aqui, nunca no navegador. */
     apiKey?: string;
     /** Chave de app do canal, só para os apps da própria Zeasy. Use `apiKey`. */
     appKey?: string;

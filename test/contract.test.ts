@@ -20,13 +20,13 @@ describe('context', () => {
     expect(context.brand.primary_color).toBeTruthy();
   });
 
-  it('com a credencial da API de Integração envia Authorization PartnerKey e não a chave de app', async () => {
+  it('com a credencial da API de Integração envia Authorization Bearer e não a chave de app', async () => {
     const cap = fixture('context');
     const { impl, calls } = fakeFetch([{ status: 200, body: cap.body }]);
-    await createStorefront({ baseUrl: BASE, apiKey: 'pk_credencial', businessSlug: 'zeasy-burger', fetch: impl }).context.retrieve();
-    expect(calls[0].headers.get('Authorization')).toBe('PartnerKey pk_credencial');
+    await createStorefront({ baseUrl: BASE, apiKey: 'zk_credencial', businessSlug: 'zeasy-burger', fetch: impl }).context.retrieve();
+    expect(calls[0].headers.get('Authorization')).toBe('Bearer zk_credencial');
     expect(calls[0].headers.get('X-Zeasy-App-Key')).toBeNull();
-    expect(calls[0].url.href).not.toContain('pk_credencial');
+    expect(calls[0].url.href).not.toContain('zk_credencial');
   });
 
   it('envia a chave de app e nunca no corpo ou na URL', async () => {
