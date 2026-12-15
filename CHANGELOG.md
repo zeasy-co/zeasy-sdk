@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Alterado
+- **Quebra de contrato:** `apiKey` passa a ser enviada como `Authorization: Bearer zk_...` (antes `PartnerKey pk_...`). Chaves novas começam com `zk_`; o esquema antigo deixou de ser aceito pela API.
+
 ## [0.2.2] - 2026-12-02
 
 ### Adicionado

@@ -10,7 +10,7 @@ import { SESSION_COOKIE } from './session';
 export interface BffConfig {
   /** Endereço do backoffice da Zeasy. */
   baseUrl: string;
-  /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine; só existe aqui, nunca no navegador. */
+  /** Credencial da API de Integração (`zk_...`) com os escopos de vitrine; só existe aqui, nunca no navegador. */
   apiKey?: string;
   /** Chave de app do canal, só para os apps da própria Zeasy. Use `apiKey`. */
   appKey?: string;
@@ -116,7 +116,7 @@ export function createBff(config: BffConfig): BffHandler {
     query.set('business_slug', slug);
 
     const headers = new Headers({ Accept: 'application/json' });
-    if (config.apiKey) headers.set('Authorization', `PartnerKey ${config.apiKey}`);
+    if (config.apiKey) headers.set('Authorization', `Bearer ${config.apiKey}`);
     else if (config.appKey) headers.set('X-Zeasy-App-Key', config.appKey);
     for (const name of FORWARDED_REQUEST_HEADERS) {
       const value = request.headers.get(name);

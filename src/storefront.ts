@@ -11,7 +11,7 @@ import { createTransport } from './transport';
 export interface StorefrontConfig {
   /** Endereço do backoffice da Zeasy, sem barra final. */
   baseUrl: string;
-  /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
+  /** Credencial da API de Integração (`zk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
   apiKey?: string;
   /** Chave de app do canal de venda, só para os apps da própria Zeasy. Use `apiKey`. */
   appKey?: string;
