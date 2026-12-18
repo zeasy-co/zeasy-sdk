@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Alterado
+- Documentação (guias e `sdk-docs-llm.md`): a credencial `zk_...` substitui a "chave de app" na lista do que a agência recebe, e a URL da API é `https://api.zeasy.cloud`. A variável sugerida passa a ser `ZEASY_API_KEY`.
 - **Quebra de contrato:** `apiKey` passa a ser enviada como `Authorization: Bearer zk_...` (antes `PartnerKey pk_...`). Chaves novas começam com `zk_`; o esquema antigo deixou de ser aceito pela API.
 
 ## [0.2.2] - 2026-12-02

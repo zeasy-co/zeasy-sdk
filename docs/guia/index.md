@@ -24,7 +24,7 @@ Seu servidor
 API da Zeasy
 ```
 
-- **Chave de app**: identifica o canal de venda da loja. É segredo de servidor e **nunca** vai ao navegador.
+- **Credencial da API** (`zk_...`): emitida pelo lojista no painel, enviada em `Authorization: Bearer`. É segredo de servidor e **nunca** vai ao navegador.
 - **Sessão do comprador**: fica num cookie `HttpOnly` gravado pelo seu servidor. O JavaScript do navegador não lê o token.
 - **Pedido aberto**: cada comprador tem no máximo um pedido aberto por loja, compartilhado com os outros canais da Zeasy. A sacola da sua vitrine é esse pedido.
 
