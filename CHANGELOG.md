@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Alterado
+- **Quebra de contrato:** os códigos de erro da credencial passam a `API_KEY_INVALID`, `API_SCOPE_DENIED` e `API_BUSINESS_MISMATCH` (antes `PARTNER_*`), como o backend devolve; novo `API_JSON_REQUIRED`. A tabela de erros dos guias e o `sdk-docs-llm.md` acompanham.
+
 ## [0.3.0] - 2026-12-18
 
 ### Alterado
