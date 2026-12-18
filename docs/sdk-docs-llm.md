@@ -879,9 +879,10 @@ Os mesmos códigos estão no objeto `errorCodes` do SDK, para você usar no cód
 | Código | O que aconteceu | O que fazer |
 |---|---|---|
 | `APP_IDENTITY_REQUIRED` | A API não recebeu uma credencial. | Confira `ZEASY_API_KEY`. É erro de configuração, não de comprador. |
-| `PARTNER_KEY_INVALID` | A credencial da API de Integração não existe ou foi revogada. | Gere outra no painel (Sistema, API) e atualize `ZEASY_API_KEY`. É erro de configuração. |
-| `PARTNER_SCOPE_DENIED` | A credencial não tem o escopo que esta chamada exige. | No painel, gere uma credencial com o escopo que a chamada exige: `catalog:read`, `customers:write`, `orders:create` ou `payments:write`. |
-| `PARTNER_BUSINESS_MISMATCH` | A credencial pertence a outra loja. | Use a credencial gerada na loja de `businessSlug`. |
+| `API_KEY_INVALID` | A credencial da API de Integração não existe ou foi revogada. | Gere outra no painel (Sistema, API) e atualize `ZEASY_API_KEY`. É erro de configuração. |
+| `API_SCOPE_DENIED` | A credencial não tem o escopo que esta chamada exige. | No painel, gere uma credencial com o escopo que a chamada exige: `catalog:read`, `customers:write`, `orders:create` ou `payments:write`. |
+| `API_BUSINESS_MISMATCH` | A credencial pertence a outra loja. | Use a credencial gerada na loja de `businessSlug`. |
+| `API_JSON_REQUIRED` | A chamada de escrita não veio como `application/json`. | Envie o corpo em JSON. O SDK já faz isso; só acontece ao chamar a API sem ele. |
 | `CHANNEL_NOT_FOUND` | A loja não tem canal de venda ativo para esta chave. | Confira o slug e se o canal foi ativado. Mostre "loja indisponível". |
 | `CHANNEL_UNAVAILABLE` | A loja está pausada ou em manutenção. | Mostre `channel.maintenance_message` de `context.get()`; não ofereça compra. |
 | `CUSTOMER_AUTH_REQUIRED` | Não há sessão de comprador válida. | Leve o comprador ao login e repita a chamada depois. |
@@ -1091,15 +1092,19 @@ declare const errorCodes: {
         meaning: string;
         action: string;
     };
-    PARTNER_KEY_INVALID: {
+    API_KEY_INVALID: {
         meaning: string;
         action: string;
     };
-    PARTNER_SCOPE_DENIED: {
+    API_SCOPE_DENIED: {
         meaning: string;
         action: string;
     };
-    PARTNER_BUSINESS_MISMATCH: {
+    API_BUSINESS_MISMATCH: {
+        meaning: string;
+        action: string;
+    };
+    API_JSON_REQUIRED: {
         meaning: string;
         action: string;
     };
