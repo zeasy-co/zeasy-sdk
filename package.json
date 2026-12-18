@@ -1,6 +1,6 @@
 {
   "name": "@zeasy-co/sdk",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "SDK Node da Zeasy para vitrines de terceiros.",
   "type": "module",
   "license": "MIT",
