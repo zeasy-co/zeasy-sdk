@@ -2,10 +2,12 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+
 ### Alterado
 - **Quebra de contrato:** os códigos de erro da credencial passam a `API_KEY_INVALID`, `API_SCOPE_DENIED` e `API_BUSINESS_MISMATCH` (antes `PARTNER_*`), como o backend devolve; novo `API_JSON_REQUIRED`. A tabela de erros dos guias e o `sdk-docs-llm.md` acompanham.
 
-## [0.3.0] - 2026-12-18
+## [0.3.0] - 2026-12-18 (não publicada)
 
 ### Alterado
 - Documentação (guias e `sdk-docs-llm.md`): a credencial `zk_...` substitui a "chave de app" na lista do que a agência recebe, e a URL da API é `https://api.zeasy.cloud`. A variável sugerida passa a ser `ZEASY_API_KEY`.
