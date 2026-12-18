@@ -10,8 +10,8 @@ Você precisa de Node 22 ou superior e de três informações da Zeasy:
 
 | Informação | Para que serve |
 |---|---|
-| URL da API | endereço do backoffice da Zeasy |
-| Chave de app | identifica o canal de venda da loja; segredo de servidor |
+| URL da API | `https://api.zeasy.cloud` |
+| Credencial da API (`zk_...`) | emitida pelo lojista no painel, com os escopos da integração; segredo de servidor |
 | Slug da loja | identifica o lojista, por exemplo `minha-loja` |
 
 :::danger

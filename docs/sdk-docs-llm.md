@@ -1,4 +1,4 @@
-# Construir uma vitrine com o @zeasy-co/sdk (v0.2.2)
+# Construir uma vitrine com o @zeasy-co/sdk (v0.3.0)
 
 Este documento é o contexto completo para você, assistente de código, ajudar uma agência a construir o layout de ecommerce de uma loja sobre a plataforma Zeasy.
 
@@ -7,7 +7,7 @@ Este documento é o contexto completo para você, assistente de código, ajudar 
 - Responda em português. Escreva código TypeScript.
 - Use somente o que está neste documento. Se uma função, rota ou campo não aparece aqui, ele não existe: não invente. Diga que não existe e pergunte.
 - O SDK não calcula preço, frete, desconto, estoque nem status. Mostre o que a API devolve e nunca recalcule no front.
-- A chave de app (`appKey`) é um segredo de servidor. Ela nunca vai para o navegador, para o HTML, para variável pública (`NEXT_PUBLIC_*`) nem para o repositório. O navegador usa o BFF e o cliente de navegador descritos adiante.
+- A credencial da API (`apiKey`, `zk_...`) é um segredo de servidor. Ela nunca vai para o navegador, para o HTML, para variável pública (`NEXT_PUBLIC_*`) nem para o repositório. O navegador usa o BFF e o cliente de navegador descritos adiante.
 - O pedido aberto do comprador é a sacola. Toda alteração de linha exige cotar antes (`preview`) e gravar com a cotação.
 - Toda cobrança (Pix e cartão) exige `idempotencyKey`. Gere uma por tentativa de pagamento e reuse a mesma ao repetir a mesma tentativa.
 - O pedido devolvido por toda alteração (item, endereço, entrega, cupom) é a fonte da verdade. Substitua o pedido em estado por ele e derive de lá a seleção da entrega, o frete, o desconto e o total. Não mantenha estado paralelo nem recalcule.
@@ -21,8 +21,8 @@ Este documento é o contexto completo para você, assistente de código, ajudar 
 
 | Informação | Variável sugerida |
 |---|---|
-| URL da API | `ZEASY_API_URL` |
-| Chave de app da loja | `ZEASY_APP_KEY` |
+| URL da API (`https://api.zeasy.cloud`) | `ZEASY_API_URL` |
+| Credencial da API (`zk_...`) | `ZEASY_API_KEY` |
 | Slug da loja | `ZEASY_BUSINESS_SLUG` |
 
 ## Instalação
@@ -45,8 +45,8 @@ Você precisa de Node 22 ou superior e de três informações da Zeasy:
 
 | Informação | Para que serve |
 |---|---|
-| URL da API | endereço do backoffice da Zeasy |
-| Chave de app | identifica o canal de venda da loja; segredo de servidor |
+| URL da API | `https://api.zeasy.cloud` |
+| Credencial da API (`zk_...`) | emitida pelo lojista no painel, com os escopos da integração; segredo de servidor |
 | Slug da loja | identifica o lojista, por exemplo `minha-loja` |
 
 > **Atenção:** A credencial da API de Integração é gerada pelo lojista no painel (Sistema, API), que marca os escopos que ela terá: `catalog:read` (ler o catálogo), `customers:write` (cadastrar e autenticar clientes), `orders:create` (criar pedidos) e `payments:write` (cobrar o pedido). Cada chamada exige o escopo da sua rota. Ela aparece uma única vez, na criação. Nunca a coloque em código de navegador, no repositório ou em log. Guarde-a em variável de ambiente do servidor.
@@ -956,7 +956,7 @@ declare function sessionFromCookie(cookieHeader: string | null | undefined): str
 interface StorefrontConfig {
     /** Endereço do backoffice da Zeasy, sem barra final. */
     baseUrl: string;
-    /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
+    /** Credencial da API de Integração (`zk_...`) com os escopos de vitrine, emitida pelo lojista no painel. Segredo de servidor: nunca vai ao navegador. */
     apiKey?: string;
     /** Chave de app do canal de venda, só para os apps da própria Zeasy. Use `apiKey`. */
     appKey?: string;
@@ -1295,7 +1295,7 @@ export { AddressBookEntry, AddressInput, AddressPage, AuthConfig, type AuthSessi
 interface BffConfig {
     /** Endereço do backoffice da Zeasy. */
     baseUrl: string;
-    /** Credencial da API de Integração (`pk_...`) com os escopos de vitrine; só existe aqui, nunca no navegador. */
+    /** Credencial da API de Integração (`zk_...`) com os escopos de vitrine; só existe aqui, nunca no navegador. */
     apiKey?: string;
     /** Chave de app do canal, só para os apps da própria Zeasy. Use `apiKey`. */
     appKey?: string;

@@ -101,7 +101,7 @@ Os nomes seguem um padrão: `list`, `retrieve`, `create`, `update`, `delete`, co
 | Opção | Obrigatória | O que é |
 |---|---|---|
 | `baseUrl` | sim | endereço da API da Zeasy |
-| `apiKey` | sim | credencial da API de Integração (`pk_...`), emitida pelo lojista no painel |
+| `apiKey` | sim | credencial da API de Integração (`zk_...`), emitida pelo lojista no painel |
 | `businessSlug` | sim | slug da loja |
 | `timeoutMs` | não | tempo máximo de cada chamada (padrão 30 000) |
 | `fetch` | não | outra implementação de `fetch` |
