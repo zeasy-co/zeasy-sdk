@@ -14,6 +14,32 @@ const setup = (responses: Parameters<typeof fakeFetch>[0] = [{ status: 200, body
 };
 const req = (path: string, init: RequestInit = {}) => new Request(`${ORIGIN}/api/zeasy/api/v1/${path}`, init);
 
+describe('origem da venda', () => {
+  const patch = (body: unknown, headers: Record<string, string> = {}) =>
+    req('ordering/orders/ZEA000003/', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'User-Agent': 'Navegador/1', 'X-Forwarded-For': '203.0.113.7', ...headers }, body: JSON.stringify(body) });
+
+  it('preenche IP e navegador do comprador e descarta o que o navegador mandou', async () => {
+    const { bff, calls } = setup();
+    await bff(patch({ marketing_consent: true, attribution: { utm_source: 'x', client_ip: '1.1.1.1', client_user_agent: 'falso' } }, { 'X-Forwarded-For': '203.0.113.7, 10.0.0.1' }));
+    expect(calls[0].body).toEqual({
+      marketing_consent: true,
+      attribution: { utm_source: 'x', client_ip: '203.0.113.7', client_user_agent: 'Navegador/1' },
+    });
+  });
+
+  it('sem IP confiável não deixa passar o IP que o navegador mandou', async () => {
+    const { bff, calls } = setup();
+    await bff(patch({ attribution: { client_ip: '1.1.1.1' } }, { 'X-Forwarded-For': '' }));
+    expect(calls[0].body.attribution.client_ip).toBeUndefined();
+  });
+
+  it('não mexe em corpo sem origem', async () => {
+    const { bff, calls } = setup();
+    await bff(patch({ notes: 'oi' }));
+    expect(calls[0].body).toEqual({ notes: 'oi' });
+  });
+});
+
 describe('allowlist', () => {
   it('recusa rota fora da lista sem chamar a API', async () => {
     const { bff, calls } = setup();

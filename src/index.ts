@@ -15,5 +15,6 @@ export type { ProductListOptions } from './modules/product';
 export type { CodeDelivery, CodeSent, Contact } from './modules/auth';
 export type { AddressPage, ProfileChanges } from './modules/customer';
 export type { CartChanges, MutationOptions } from './modules/cart';
+export type { AnalyticsEnv, AnalyticsEvent, AnalyticsEventName, AnalyticsItem, Attribution, CheckoutMarketing } from './modules/analytics';
 export type { ChargeOptions } from './modules/payment';
 export type * from './types';

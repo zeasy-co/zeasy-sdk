@@ -698,6 +698,140 @@ Acompanhamento (seção correspondente).
 
 ---
 
+# Marketing e rastreamento
+
+O lojista liga Google Analytics 4, Pixel da Meta e Pixel do TikTok uma vez, no painel da Zeasy. Você não guarda nenhum ID: o SDK lê quais ferramentas estão ligadas e dispara os eventos só nelas.
+
+O SDK **não carrega** o código das ferramentas. A página inclui o código base de cada uma (o que cria `gtag`, `fbq` e `ttq`), com os IDs que o lojista informou, que vêm de `analytics.init()`.
+
+## Passo a passo
+
+```ts
+// @module
+import { createBrowserStorefront } from '@zeasy-co/sdk/browser';
+
+const storefront = createBrowserStorefront();
+
+const ferramentas = await storefront.analytics.init();
+console.log(ferramentas);
+
+storefront.analytics.setConsent(true);
+
+storefront.analytics.track({
+  name: 'add_to_cart',
+  items: [{ id: 'SKU-1', name: 'Camiseta', price: 50, quantity: 2 }],
+});
+```
+
+`init` devolve `[{ provider: 'meta_pixel', id: '123456789012345' }]`, por exemplo. `setConsent(true)` só depois de o comprador aceitar o aviso de cookies da sua loja: **sem consentimento, nada é disparado**, nem no navegador nem pela Zeasy no servidor.
+
+## Eventos
+
+| `name` | Quando disparar |
+|---|---|
+| `view_item` | O comprador abriu um produto |
+| `add_to_cart` | Um item entrou na sacola |
+| `begin_checkout` | O comprador começou a fechar o pedido |
+| `purchase` | O pedido foi enviado ou pago; exige `transactionId` |
+
+O valor padrão é a soma de preço × quantidade dos itens, e a moeda padrão é `BRL`. Use `value` e `currency` para informar outro.
+
+`track` devolve o `eventId` que foi enviado, ou `null` quando nada foi disparado (sem consentimento ou sem ferramenta ligada). Em `purchase`, o `eventId` é o `transactionId`, que deve ser o `order_id` do pedido: a Zeasy usa o mesmo identificador ao enviar a compra pelo servidor, e as ferramentas contam a venda uma vez só.
+
+## Origem da venda
+
+Antes de enviar o pedido, leve a origem da visita e o consentimento para a Zeasy:
+
+```ts
+// @module
+import { createBrowserStorefront } from '@zeasy-co/sdk/browser';
+
+const storefront = createBrowserStorefront();
+const cartId = 'LOJ000123';
+
+await storefront.cart.update(cartId, storefront.analytics.checkoutFields());
+```
+
+`checkoutFields()` devolve `attribution` (UTM, identificadores de clique `fbclid`, `gclid` e `ttclid`, cookies da Meta e do TikTok, página de entrada e origem da visita) e `marketing_consent`. Sem consentimento, a origem não vai. O BFF acrescenta o IP e o navegador reais do comprador; o que o navegador mandar nesses dois campos é descartado.
+
+Com isso a Zeasy envia a compra pelo servidor quando o pagamento confirma, inclusive o Pix pago depois que o comprador saiu da página.
+
+---
+
+# Receber webhooks
+
+A Zeasy avisa o servidor da agência quando algo acontece na loja: pedido criado, pago, com status novo, ou estoque baixado. O aviso chega como um `POST` no endereço configurado na credencial. O SDK confere a assinatura e entrega o evento já tipado.
+
+Essa parte roda **no servidor**, nunca no navegador: ela usa o `webhook_secret`, que aparece uma única vez na criação da credencial.
+
+## Receber e conferir
+
+```ts
+// @module
+import { constructWebhookEvent, WebhookVerificationError } from '@zeasy-co/sdk/webhooks';
+
+export async function POST(request: Request): Promise<Response> {
+  const rawBody = await request.text();
+
+  try {
+    const event = constructWebhookEvent(rawBody, request.headers.get('x-zeasy-signature'), process.env.ZEASY_WEBHOOK_SECRET!);
+
+    if (event.type === 'order.paid') {
+      console.log('Pedido pago', event.data.order_id);
+    }
+    return new Response(null, { status: 200 });
+  } catch (error) {
+    if (error instanceof WebhookVerificationError) return new Response(null, { status: 400 });
+    throw error;
+  }
+}
+```
+
+Passe o corpo **exatamente como chegou**, em texto ou bytes, antes de qualquer `JSON.parse`. Se o framework já converteu o corpo para objeto, a assinatura não confere.
+
+## Eventos
+
+| `type` | Quando | Campos de `data` |
+|---|---|---|
+| `order.created` | O comprador fechou o pedido | `order_id`, `source`, `payment_status`, `status` |
+| `order.paid` | O pagamento foi confirmado | `order_id`, `source`, `payment_status` |
+| `order.status_changed` | O status do pedido mudou | `order_id`, `source`, `payment_status`, `previous_status`, `status` |
+| `stock.decremented` | Uma venda baixou o estoque de um SKU do seu sistema | `external_id`, `stock_quantity` (depois da baixa) |
+
+O envelope traz também `id`, `created_at` e `environment` (`sandbox` ou `production`). Os campos de `data` são só identificadores e estados; para o pedido completo, consulte a API.
+
+Para tratar cada evento com o tipo certo, escolha pelo `type`:
+
+```ts
+// @module
+import { constructWebhookEvent } from '@zeasy-co/sdk/webhooks';
+
+export function handle(rawBody: string, signature: string | null) {
+  const event = constructWebhookEvent(rawBody, signature, process.env.ZEASY_WEBHOOK_SECRET!);
+
+  switch (event.type) {
+    case 'order.status_changed':
+      return `${event.data.previous_status} -> ${event.data.status}`;
+    case 'stock.decremented':
+      return `${event.data.external_id}: ${event.data.stock_quantity}`;
+    default:
+      return event.id;
+  }
+}
+```
+
+## Responder e repetir
+
+Responda `2xx` em até 10 segundos. Qualquer outra resposta conta como falha, e a Zeasy tenta de novo com o **mesmo `id`**, até 10 vezes ao longo de cerca de dois dias.
+
+A entrega é **pelo menos uma vez**: o mesmo evento pode chegar mais de uma vez, e fora de ordem. Guarde o `id` dos eventos que você já processou e ignore os repetidos.
+
+Quando uma assinatura falha, `constructWebhookEvent` lança `WebhookVerificationError` com o `code` `WEBHOOK_SIGNATURE_INVALID`. Um corpo assinado que não tem formato de evento lança `WEBHOOK_PAYLOAD_INVALID`. Em ambos os casos, responda 400 e não processe nada.
+
+Se só precisar do sim ou não, use `verifyWebhookSignature(rawBody, signature, secret)`, que devolve `true` ou `false`.
+
+---
+
 # Acompanhamento
 
 Depois do envio, o pedido segue pelo painel do lojista e o status chega pela API.
@@ -938,10 +1072,10 @@ Assinaturas exatas de tudo que o pacote exporta. Os nomes de tipo abreviados (po
 ### index.d.ts
 
 ```ts
-import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-Cbfx_NrQ.js';
-export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-Cbfx_NrQ.js';
-import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-e8HDN89g.js';
-export { Z as ZeasyError, f as ZeasyErrorInit, i as isZeasyError } from './errors-e8HDN89g.js';
+import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-DKgCtATk.js';
+export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, N as DiscountInfo, Q as FulfillmentStatus, R as InputMode, T as MarketingProvider, M as MarketingTrackerInfo, U as Money, V as NewCardData, W as OrderLine, X as OrderPaymentMethod, Y as OrderSummary, Z as OrderType, _ as PaymentDisclosure, $ as PaymentDisclosureMethod, a0 as PaymentStatus, a1 as PickupLocation, a2 as ProductImage, a3 as ProfileAddress, a4 as SalesPolicy, a5 as Sku, a6 as VariantAxis } from './types-DKgCtATk.js';
+import { P as ProductListOptions, b as Contact, c as CodeSent, d as CodeDelivery, e as ProfileChanges, f as AddressPage, M as MutationOptions, g as CartChanges, h as ChargeOptions } from './errors-D9sjLD1d.js';
+export { i as AnalyticsEnv, A as AnalyticsEvent, j as AnalyticsEventName, k as AnalyticsItem, a as Attribution, C as CheckoutMarketing, Z as ZeasyError, m as ZeasyErrorInit, l as isZeasyError } from './errors-D9sjLD1d.js';
 
 declare const SESSION_COOKIE = "store_token";
 interface AuthSession<TCustomer = unknown> {
@@ -1328,10 +1462,10 @@ export { type BffConfig, type BffHandler, createBff };
 ### browser.d.ts
 
 ```ts
-import { P as ProductListOptions, C as Contact, a as CodeSent, b as CodeDelivery, c as ProfileChanges, A as AddressPage, M as MutationOptions, d as CartChanges, e as ChargeOptions } from './errors-e8HDN89g.js';
-export { Z as ZeasyError, i as isZeasyError } from './errors-e8HDN89g.js';
-import { C as ChannelContext, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-Cbfx_NrQ.js';
-export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, M as DiscountInfo, N as FulfillmentStatus, Q as InputMode, R as Money, T as NewCardData, U as OrderLine, V as OrderPaymentMethod, W as OrderSummary, X as OrderType, Y as PaymentDisclosure, Z as PaymentDisclosureMethod, _ as PaymentStatus, $ as PickupLocation, a0 as ProductImage, a1 as ProfileAddress, a2 as SalesPolicy, a3 as Sku, a4 as VariantAxis } from './types-Cbfx_NrQ.js';
+import { A as AnalyticsEvent, a as Attribution, C as CheckoutMarketing, P as ProductListOptions, b as Contact, c as CodeSent, d as CodeDelivery, e as ProfileChanges, f as AddressPage, M as MutationOptions, g as CartChanges, h as ChargeOptions } from './errors-D9sjLD1d.js';
+export { i as AnalyticsEnv, j as AnalyticsEventName, k as AnalyticsItem, Z as ZeasyError, l as isZeasyError } from './errors-D9sjLD1d.js';
+import { C as ChannelContext, M as MarketingTrackerInfo, a as CatalogPage, b as CatalogItem, L as LineInput, B as BatchQuote, c as CustomerProfile, A as AuthConfig, d as AddressInput, e as AddressBookEntry, S as SavedCard, f as LineBatch, O as OrderDetail, g as OrderWarning, h as OrderMutation, i as LineDraft, D as DeliveryOptions, j as OrderAddressResult, k as AvailableCoupon, l as CustomerOperation, m as CustomerField, n as CustomerFieldsResult, F as FeedbackScore, o as FeedbackReason, P as PixCharge, p as CardChargeInput, q as CardCharge, r as PaymentStatusBody, s as ProblemCategory } from './types-DKgCtATk.js';
+export { t as AddressType, u as Brand, v as BundleChoice, w as BundleSlot, x as BusinessAddress, y as BusinessHourRange, z as CardHolderAddress, E as CatalogCategory, G as ContextBusiness, H as CustomerAddress, I as CustomizationChoice, J as CustomizationGroup, K as DeliveryOption, N as DiscountInfo, Q as FulfillmentStatus, R as InputMode, T as MarketingProvider, U as Money, V as NewCardData, W as OrderLine, X as OrderPaymentMethod, Y as OrderSummary, Z as OrderType, _ as PaymentDisclosure, $ as PaymentDisclosureMethod, a0 as PaymentStatus, a1 as PickupLocation, a2 as ProductImage, a3 as ProfileAddress, a4 as SalesPolicy, a5 as Sku, a6 as VariantAxis } from './types-DKgCtATk.js';
 
 interface BrowserStorefrontConfig {
     /** Onde o `createBff` está montado. Padrão `/api/zeasy`. */
@@ -1346,6 +1480,14 @@ interface BrowserStorefrontConfig {
 declare function createBrowserStorefront(config?: BrowserStorefrontConfig): {
     context: {
         retrieve(): Promise<ChannelContext>;
+    };
+    analytics: {
+        init(): Promise<MarketingTrackerInfo[]>;
+        setConsent(granted: boolean): void;
+        readonly consent: boolean;
+        track(event: AnalyticsEvent): string | null;
+        attribution(): Attribution;
+        checkoutFields(): CheckoutMarketing;
     };
     product: {
         list: (options?: ProductListOptions) => Promise<CatalogPage>;
@@ -1453,17 +1595,71 @@ declare function createBrowserStorefront(config?: BrowserStorefrontConfig): {
 };
 type BrowserStorefront = ReturnType<typeof createBrowserStorefront>;
 
-export { AddressBookEntry, AddressInput, AuthConfig, AvailableCoupon, BatchQuote, type BrowserStorefront, type BrowserStorefrontConfig, CardCharge, CardChargeInput, CatalogItem, CatalogPage, ChannelContext, CustomerField, CustomerFieldsResult, CustomerOperation, CustomerProfile, DeliveryOptions, FeedbackReason, FeedbackScore, LineBatch, LineDraft, LineInput, OrderAddressResult, OrderDetail, OrderMutation, OrderWarning, PaymentStatusBody, PixCharge, ProblemCategory, SavedCard, createBrowserStorefront };
+export { AddressBookEntry, AddressInput, AnalyticsEvent, Attribution, AuthConfig, AvailableCoupon, BatchQuote, type BrowserStorefront, type BrowserStorefrontConfig, CardCharge, CardChargeInput, CatalogItem, CatalogPage, ChannelContext, CheckoutMarketing, CustomerField, CustomerFieldsResult, CustomerOperation, CustomerProfile, DeliveryOptions, FeedbackReason, FeedbackScore, LineBatch, LineDraft, LineInput, MarketingTrackerInfo, OrderAddressResult, OrderDetail, OrderMutation, OrderWarning, PaymentStatusBody, PixCharge, ProblemCategory, SavedCard, createBrowserStorefront };
 ```
 
 ### errors.d.ts
 
 ```ts
-import { X as OrderType, e as AddressBookEntry } from './types-Cbfx_NrQ.js';
+import { Z as OrderType, e as AddressBookEntry } from './types-DKgCtATk.js';
 
 interface ChargeOptions {
     /** Obrigatória. Guarde-a por tentativa de pagamento e reenvie a mesma ao repetir: chave nova cobra de novo. */
     idempotencyKey: string;
+}
+
+type AnalyticsEventName = 'view_item' | 'add_to_cart' | 'begin_checkout' | 'purchase';
+interface AnalyticsItem {
+    id: string;
+    name: string;
+    price: number;
+    quantity?: number;
+}
+interface AnalyticsEvent {
+    name: AnalyticsEventName;
+    items: AnalyticsItem[];
+    /** Total do evento; padrão: soma de preço × quantidade dos itens. */
+    value?: number;
+    /** Padrão `BRL`. */
+    currency?: string;
+    /** Obrigatório em `purchase`: use o `order_id` do pedido, o mesmo que a Zeasy usa no envio pelo servidor. */
+    transactionId?: string;
+    /** Padrão: UUID novo. Em `purchase`, o `transactionId`. */
+    eventId?: string;
+}
+interface Attribution {
+    utm_source?: string;
+    utm_medium?: string;
+    utm_campaign?: string;
+    utm_term?: string;
+    utm_content?: string;
+    fbclid?: string;
+    gclid?: string;
+    ttclid?: string;
+    fbc?: string;
+    fbp?: string;
+    ttp?: string;
+    landing_url?: string;
+    referrer?: string;
+}
+interface CheckoutMarketing {
+    attribution: Attribution;
+    marketing_consent: boolean;
+}
+interface AnalyticsEnv {
+    location?: {
+        href: string;
+        search: string;
+    };
+    document?: {
+        cookie: string;
+        referrer: string;
+    };
+    sessionStorage?: {
+        getItem(key: string): string | null;
+        setItem(key: string, value: string): void;
+    };
+    [global: string]: unknown;
 }
 
 interface CartChanges {
@@ -1472,6 +1668,9 @@ interface CartChanges {
     payment?: string;
     pay_on_delivery?: boolean;
     notes?: string;
+    /** Origem da visita e consentimento de marketing: use `analytics.checkoutFields()`. */
+    attribution?: Attribution;
+    marketing_consent?: boolean;
 }
 interface MutationOptions {
     /** Padrão: UUID novo. Reenvie a mesma chave para repetir a chamada sem duplicar. */
@@ -1539,13 +1738,13 @@ declare class ZeasyError extends Error {
 }
 declare function isZeasyError(value: unknown): value is ZeasyError;
 
-export { type AddressPage as A, type Contact as C, type MutationOptions as M, type ProductListOptions as P, ZeasyError as Z, type CodeSent as a, type CodeDelivery as b, type ProfileChanges as c, type CartChanges as d, type ChargeOptions as e, type ZeasyErrorInit as f, isZeasyError as i };
+export { type AnalyticsEvent as A, type CheckoutMarketing as C, type MutationOptions as M, type ProductListOptions as P, ZeasyError as Z, type Attribution as a, type Contact as b, type CodeSent as c, type CodeDelivery as d, type ProfileChanges as e, type AddressPage as f, type CartChanges as g, type ChargeOptions as h, type AnalyticsEnv as i, type AnalyticsEventName as j, type AnalyticsItem as k, isZeasyError as l, type ZeasyErrorInit as m };
 ```
 
 ### selection.d.ts
 
 ```ts
-import { w as BundleSlot, J as CustomizationGroup, a3 as Sku, a4 as VariantAxis, b as CatalogItem, L as LineInput, U as OrderLine } from './types-Cbfx_NrQ.js';
+import { w as BundleSlot, J as CustomizationGroup, a5 as Sku, a6 as VariantAxis, b as CatalogItem, L as LineInput, W as OrderLine } from './types-DKgCtATk.js';
 
 interface Selection {
     values: Record<string, string>;
@@ -1696,9 +1895,18 @@ interface Brand {
     whatsapp_number: string;
     footer_text: string;
 }
+type MarketingProvider = 'ga4' | 'meta_pixel' | 'tiktok_pixel' | 'google_ads';
+/** Ferramenta de marketing ligada pelo lojista; só o ID público, nunca segredo. */
+interface MarketingTrackerInfo {
+    provider: MarketingProvider;
+    id: string;
+}
 interface ChannelContext {
     business: ContextBusiness;
     brand: Brand;
+    marketing?: {
+        trackers: MarketingTrackerInfo[];
+    };
     channel: {
         kind: string;
         status: 'active' | 'paused';
@@ -2223,5 +2431,58 @@ interface CustomerFieldsResult {
 }
 type ProblemCategory = 'order' | 'payment' | 'catalog' | 'delivery' | 'other';
 
-export type { PickupLocation as $, AuthConfig as A, BatchQuote as B, ChannelContext as C, DeliveryOptions as D, CatalogCategory as E, FeedbackScore as F, ContextBusiness as G, CustomerAddress as H, CustomizationChoice as I, CustomizationGroup as J, DeliveryOption as K, LineInput as L, DiscountInfo as M, FulfillmentStatus as N, OrderDetail as O, PixCharge as P, InputMode as Q, Money as R, SavedCard as S, NewCardData as T, OrderLine as U, OrderPaymentMethod as V, OrderSummary as W, OrderType as X, PaymentDisclosure as Y, PaymentDisclosureMethod as Z, PaymentStatus as _, CatalogPage as a, ProductImage as a0, ProfileAddress as a1, SalesPolicy as a2, Sku as a3, VariantAxis as a4, CatalogItem as b, CustomerProfile as c, AddressInput as d, AddressBookEntry as e, LineBatch as f, OrderWarning as g, OrderMutation as h, LineDraft as i, OrderAddressResult as j, AvailableCoupon as k, CustomerOperation as l, CustomerField as m, CustomerFieldsResult as n, FeedbackReason as o, CardChargeInput as p, CardCharge as q, PaymentStatusBody as r, ProblemCategory as s, AddressType as t, Brand as u, BundleChoice as v, BundleSlot as w, BusinessAddress as x, BusinessHourRange as y, CardHolderAddress as z };
+export type { PaymentDisclosureMethod as $, AuthConfig as A, BatchQuote as B, ChannelContext as C, DeliveryOptions as D, CatalogCategory as E, FeedbackScore as F, ContextBusiness as G, CustomerAddress as H, CustomizationChoice as I, CustomizationGroup as J, DeliveryOption as K, LineInput as L, MarketingTrackerInfo as M, DiscountInfo as N, OrderDetail as O, PixCharge as P, FulfillmentStatus as Q, InputMode as R, SavedCard as S, MarketingProvider as T, Money as U, NewCardData as V, OrderLine as W, OrderPaymentMethod as X, OrderSummary as Y, OrderType as Z, PaymentDisclosure as _, CatalogPage as a, PaymentStatus as a0, PickupLocation as a1, ProductImage as a2, ProfileAddress as a3, SalesPolicy as a4, Sku as a5, VariantAxis as a6, CatalogItem as b, CustomerProfile as c, AddressInput as d, AddressBookEntry as e, LineBatch as f, OrderWarning as g, OrderMutation as h, LineDraft as i, OrderAddressResult as j, AvailableCoupon as k, CustomerOperation as l, CustomerField as m, CustomerFieldsResult as n, FeedbackReason as o, CardChargeInput as p, CardCharge as q, PaymentStatusBody as r, ProblemCategory as s, AddressType as t, Brand as u, BundleChoice as v, BundleSlot as w, BusinessAddress as x, BusinessHourRange as y, CardHolderAddress as z };
+```
+
+### webhooks.d.ts
+
+```ts
+type WebhookEnvironment = 'sandbox' | 'production';
+interface WebhookEnvelope<Type extends string, Data> {
+    /** Identifica o evento e não muda em reentregas: use para ignorar o que já foi processado. */
+    id: string;
+    type: Type;
+    created_at: string;
+    environment: WebhookEnvironment;
+    data: Data;
+}
+interface OrderCreatedData {
+    order_id: string;
+    source: string;
+    payment_status: string;
+    status: string;
+}
+interface OrderPaidData {
+    order_id: string;
+    source: string;
+    payment_status: string;
+}
+interface OrderStatusChangedData {
+    order_id: string;
+    source: string;
+    payment_status: string;
+    previous_status: string;
+    status: string;
+}
+interface StockDecrementedData {
+    external_id: string;
+    /** Quantidade já depois da baixa. */
+    stock_quantity: number;
+}
+type WebhookEvent = WebhookEnvelope<'order.created', OrderCreatedData> | WebhookEnvelope<'order.paid', OrderPaidData> | WebhookEnvelope<'order.status_changed', OrderStatusChangedData> | WebhookEnvelope<'stock.decremented', StockDecrementedData>;
+type WebhookEventType = WebhookEvent['type'];
+type WebhookErrorCode = 'WEBHOOK_SIGNATURE_INVALID' | 'WEBHOOK_PAYLOAD_INVALID';
+declare class WebhookVerificationError extends Error {
+    readonly code: WebhookErrorCode;
+    constructor(code: WebhookErrorCode, message: string);
+}
+/** `true` quando `signature` é o HMAC-SHA256 do corpo bruto com o `webhook_secret`. */
+declare function verifyWebhookSignature(rawBody: string | Uint8Array, signature: string | null | undefined, secret: string): boolean;
+/**
+ * Confere a assinatura do corpo bruto e devolve o evento tipado.
+ * Passe o corpo exatamente como chegou, antes de qualquer `JSON.parse`.
+ */
+declare function constructWebhookEvent(rawBody: string | Uint8Array, signature: string | null | undefined, secret: string): WebhookEvent;
+
+export { type OrderCreatedData, type OrderPaidData, type OrderStatusChangedData, type StockDecrementedData, type WebhookEnvironment, type WebhookErrorCode, type WebhookEvent, type WebhookEventType, WebhookVerificationError, constructWebhookEvent, verifyWebhookSignature };
 ```

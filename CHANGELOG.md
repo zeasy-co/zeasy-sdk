@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Adicionado
+- `@zeasy-co/sdk/webhooks`, para o servidor da agência: `constructWebhookEvent` confere a assinatura `X-Zeasy-Signature` do corpo bruto e devolve o evento tipado (`order.created`, `order.paid`, `order.status_changed`, `stock.decremented`); `verifyWebhookSignature` devolve só sim ou não; `WebhookVerificationError` traz `WEBHOOK_SIGNATURE_INVALID` ou `WEBHOOK_PAYLOAD_INVALID`. Guia `Receber webhooks`.
+- `analytics` no cliente de navegador: `init()` lê do contexto da loja as ferramentas de marketing ligadas pelo lojista (`ChannelContext.marketing.trackers`), `setConsent()` registra o consentimento do comprador e `track()` dispara `view_item`, `add_to_cart`, `begin_checkout` e `purchase` em Google Analytics 4, Pixel da Meta e Pixel do TikTok, com `eventId` para a Zeasy e a ferramenta contarem a venda uma vez. Sem consentimento ou sem ferramenta ligada, nada é disparado. O SDK não carrega o código base das ferramentas.
+- `analytics.attribution()` e `analytics.checkoutFields()`: origem da visita (UTM, `fbclid`, `gclid`, `ttclid`, cookies da Meta e do TikTok) e consentimento, para enviar em `cart.update` (`CartChanges.attribution` e `marketing_consent`).
+- O BFF preenche `client_ip` e `client_user_agent` da origem com o IP e o navegador reais do comprador e descarta o que o navegador mandar nesses campos.
+- Guia `Marketing e rastreamento`.
+
 ## [0.3.1] - 2026-12-18
 
 ### Alterado
