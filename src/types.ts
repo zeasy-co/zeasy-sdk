@@ -47,9 +47,18 @@ export interface Brand {
   footer_text: string;
 }
 
+export type MarketingProvider = 'ga4' | 'meta_pixel' | 'tiktok_pixel' | 'google_ads';
+
+/** Ferramenta de marketing ligada pelo lojista; só o ID público, nunca segredo. */
+export interface MarketingTrackerInfo {
+  provider: MarketingProvider;
+  id: string;
+}
+
 export interface ChannelContext {
   business: ContextBusiness;
   brand: Brand;
+  marketing?: { trackers: MarketingTrackerInfo[] };
   channel: {
     kind: string;
     status: 'active' | 'paused';

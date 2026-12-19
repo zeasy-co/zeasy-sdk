@@ -1,4 +1,5 @@
 import type { Transport } from '../transport';
+import type { Attribution } from './analytics';
 import type {
   AddressInput,
   AvailableCoupon,
@@ -22,6 +23,9 @@ export interface CartChanges {
   payment?: string;
   pay_on_delivery?: boolean;
   notes?: string;
+  /** Origem da visita e consentimento de marketing: use `analytics.checkoutFields()`. */
+  attribution?: Attribution;
+  marketing_consent?: boolean;
 }
 
 export interface MutationOptions {

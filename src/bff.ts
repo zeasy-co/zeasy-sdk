@@ -90,6 +90,20 @@ function bindBodyToStore(raw: string, slug: string): string {
   return raw;
 }
 
+function bindAttributionToClient(raw: string, clientIp: string | null, userAgent: string | null): string {
+  if (!raw) return raw;
+  try {
+    const body = JSON.parse(raw);
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !body.attribution || typeof body.attribution !== 'object') return raw;
+    const { client_ip: _ip, client_user_agent: _agent, ...attribution } = body.attribution;
+    if (clientIp) attribution.client_ip = clientIp;
+    if (userAgent) attribution.client_user_agent = userAgent;
+    return JSON.stringify({ ...body, attribution });
+  } catch {
+    return raw;
+  }
+}
+
 /** Handler (`Request` → `Response`) que repassa as chamadas do navegador à API com a chave de app, presas à loja configurada. */
 export function createBff(config: BffConfig): BffHandler {
   if (!config.baseUrl) throw new Error('createBff: baseUrl é obrigatório.');
@@ -144,7 +158,7 @@ export function createBff(config: BffConfig): BffHandler {
         return apiError(400, 'INVALID_REQUEST', 'Não foi possível ler a requisição.');
       }
       if (raw === null) return apiError(413, 'PAYLOAD_TOO_LARGE', 'Requisição grande demais.');
-      body = bindBodyToStore(raw, slug);
+      body = bindAttributionToClient(bindBodyToStore(raw, slug), clientIp, request.headers.get('user-agent'));
       headers.set('Content-Type', 'application/json');
     }
 

@@ -3,6 +3,7 @@
  *
  * @module @zeasy-co/sdk/browser
  */
+import { analyticsModule } from './modules/analytics';
 import { browserAuthModule } from './modules/auth';
 import { cartModule } from './modules/cart';
 import { contextModule } from './modules/context';
@@ -15,6 +16,7 @@ import { createTransport } from './transport';
 
 export { ZeasyError, isZeasyError } from './errors';
 export type * from './types';
+export type { AnalyticsEnv, AnalyticsEvent, AnalyticsEventName, AnalyticsItem, Attribution, CheckoutMarketing } from './modules/analytics';
 
 export interface BrowserStorefrontConfig {
   /** Onde o `createBff` está montado. Padrão `/api/zeasy`. */
@@ -32,8 +34,11 @@ export function createBrowserStorefront(config: BrowserStorefrontConfig = {}) {
   // O BFF troca esta loja pela configurada no servidor.
   const slug = '_';
 
+  const context = contextModule(transport, slug);
+
   return {
-    context: contextModule(transport, slug),
+    context,
+    analytics: analyticsModule(context),
     product: productModule(transport, slug),
     auth: browserAuthModule(transport, slug),
     customer: customerModule(transport, slug),
