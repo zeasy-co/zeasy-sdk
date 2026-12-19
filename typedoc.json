@@ -4,7 +4,8 @@
     "src/index.ts",
     "src/bff.ts",
     "src/browser.ts",
-    "src/selection/index.ts"
+    "src/selection/index.ts",
+    "src/webhooks.ts"
   ],
   "tsconfig": "tsconfig.json",
   "out": "docs/guia/referencia",
